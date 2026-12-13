@@ -5401,10 +5401,6 @@ const chairlift4Chairs = [];
                 pole.position.set(px, FL + 1.88, 2.58);
                 g.add(pole);
             });
-            const menuTex = createSignTexture('HORÚCA ČOKOLÁDA', '#3b1d0c', '#f59e0b');
-            const menu = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.41), new THREE.MeshBasicMaterial({ map: menuTex }));
-            menu.position.set(0, FL + 2.45, 2.62);
-            g.add(menu);
 
             // Hrnčeky s parou na pulte
             [-1.7, -0.6, 0.5, 1.6].forEach(mx => {
@@ -8591,12 +8587,13 @@ const chairlift4Chairs = [];
             handle.rotation.z = -Math.PI / 2;
             mug.add(body, liquid, cream, handle);
             const shot = new THREE.Group();
-            const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.55, roughness: 0.1 }));
-            const jag = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.021, 0.04, 10), new THREE.MeshStandardMaterial({ color: 0x2a1708, roughness: 0.2 }));
+            const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.029, 0.078, 16), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.55, roughness: 0.1 }));
+            const jag = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.026, 0.045, 16), new THREE.MeshStandardMaterial({ color: 0x2a1708, roughness: 0.2 }));
             jag.position.y = -0.008;
             shot.add(glass, jag);
             [mug, shot].forEach(m => { m.visible = false; playerModel.rightArm.add(m); m.position.set(0, -0.5, 0.02); });
             drinkMeshes.mug = mug;
+            shot.position.set(0.026, -0.5, 0.052);
             drinkMeshes.shot = shot;
         }
         function giveDrink(id) {
@@ -8622,7 +8619,6 @@ const chairlift4Chairs = [];
                 if (!d.applied && t > 0.8) {
                     d.applied = true;
                     state.alcohol += 0.45;
-                    drinkMeshes.shot.visible = false;
                     showToast('Jägermeister', state.alcohol > 0.9 ? 'Postava stráca rovnováhu.' : 'Postava si odpila.');
                 }
 if (t > 1.6) done = true;
