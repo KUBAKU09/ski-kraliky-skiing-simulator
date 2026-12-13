@@ -7801,8 +7801,8 @@ const chairlift4Chairs = [];
                 camera.updateProjectionMatrix();
             }
             state.camFlip = (state.camFlip || 0) + ((state.fakieMode ? Math.PI : 0) - (state.camFlip || 0)) * Math.min(1, dt * 3);
-            const totalYaw = state.heading + camOrbit.yaw + state.camFlip;
-            if (state.firstPerson && (!state.activeLift || liftFP)) {
+            const totalYaw = state.heading + (state.drink ? -1.05 : camOrbit.yaw + state.camFlip);
+            if (state.firstPerson && !state.drink && (!state.activeLift || liftFP)) {
                 // na sedačke vidíš nohy, lyže a tyč; telo a hlava sú skryté
                 const seatedFP = liftFP && (state.activeLift === 'chair4' || (state.boarding && state.boarding.phase === 'board'));
                 playerModel.root.visible = !!seatedFP;
@@ -7842,7 +7842,7 @@ const chairlift4Chairs = [];
             } else {
                 playerModel.root.visible = true;
                 playerModel.hipPivot.visible = true;
-                const velocityCam=Math.min(1,spdCam/24);const camDist = state.activeLift === 'chair4' ? 8.2 : 4.55+velocityCam*2.15;
+                const velocityCam=Math.min(1,spdCam/24);const camDist = state.drink ? 2.45 : state.activeLift === 'chair4' ? 8.2 : 4.55+velocityCam*2.15;
                 const camHeight = state.activeLift === 'chair4' ? 2.4 : 1.92 - state.tuck * 0.28;
                 const desiredX = state.x - Math.sin(totalYaw) * camDist * Math.cos(camOrbit.pitch);
                 const desiredZ = state.z - Math.cos(totalYaw) * camDist * Math.cos(camOrbit.pitch);
@@ -8591,9 +8591,9 @@ const chairlift4Chairs = [];
             const jag = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.026, 0.045, 16), new THREE.MeshStandardMaterial({ color: 0x2a1708, roughness: 0.2 }));
             jag.position.y = -0.008;
             shot.add(glass, jag);
-            [mug, shot].forEach(m => { m.visible = false; playerModel.rightArm.add(m); m.position.set(0, -0.5, 0.02); });
+            [mug, shot].forEach(m => { m.visible = false; playerModel.rightArm.add(m); m.position.set(0.055, -0.485, 0.133); });
             drinkMeshes.mug = mug;
-            shot.position.set(0.026, -0.5, 0.052);
+            shot.position.set(0.055, -0.48, 0.126);
             drinkMeshes.shot = shot;
         }
         function giveDrink(id) {
