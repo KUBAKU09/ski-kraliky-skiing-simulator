@@ -392,9 +392,9 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
         <!-- Environment, Rider Style, Walk & Sound Controls -->
         <div class="flex items-center gap-2 pointer-events-auto">
             <div class="gp-glass rounded-xl p-1 flex items-center gap-1 text-xs font-semibold">
-                <button id="btn-time-day" class="px-2.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold transition">Deň</button>
-                <button id="btn-time-sunset" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">Západ</button>
-                <button id="btn-time-night" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">Večerné</button>
+                <button id="btn-time-day" class="px-2.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold transition">09:00</button>
+                <button id="btn-time-sunset" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">16:00</button>
+                <button id="btn-time-night" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">17:30</button>
             </div>
 
             <button id="btn-rider-style" class="gp-glass rounded-xl px-3 py-2 text-xs font-semibold text-sky-200 hover:bg-slate-800/90 transition flex items-center gap-1.5" title="Prepnúť medzi lyžiarom a snowboardistom">
@@ -432,6 +432,9 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
             <span class="text-slate-500">•</span>
             <span id="hud-timer" class="font-mono text-slate-200">00:00</span>
         </div>
+
+        <div id="resort-clock" class="gp-glass-subtle rounded-lg px-3 py-1.5 inline-flex items-center gap-2 text-xs self-start" title="Herný čas: 3 reálne sekundy = 1 herná minúta"><span id="resort-clock-time" class="font-bold text-white font-mono">09:00</span><span id="resort-clock-status" class="font-semibold text-emerald-300">Denná prevádzka</span><span id="resort-clock-next" class="text-slate-400 hidden sm:inline">do 16:00</span></div>
+        <div id="resort-mp-hud" class="gp-glass-subtle rounded-lg px-3 py-1.5 text-xs self-start text-sky-200 font-semibold" style="display:none"></div>
 
         <!-- Active Lift Ride Bar -->
         <div id="lift-riding-bar" class="hidden pointer-events-auto gp-glass rounded-xl px-3.5 py-2 border-amber-400/50 flex items-center gap-3 self-start shadow-xl">
@@ -705,6 +708,10 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
                             <span id="mi-play-label">Hrať</span>
                             <span class="hint">ENTER</span>
                         </button>
+                        <button id="mi-multiplayer" class="menu-btn menu-anim" style="animation-delay:.06s">
+                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="18" cy="9" r="2"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M17 14a5 5 0 0 1 5 5v1"/></svg>
+                            <span>Multiplayer</span><span class="hint">BETA</span>
+                        </button>
                         <button id="mi-arena" class="menu-btn menu-anim" style="animation-delay:.07s">
                             <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
                             <span id="mi-arena-label">Trick Arena</span>
@@ -802,6 +809,21 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
                     <div id="shop-list"></div>
                 </div>
 
+                <div id="panel-multiplayer" class="card-panel menu-anim w-full max-w-md p-6 sm:p-7" style="display:none;">
+                    <div class="text-2xl font-black text-white mb-2">Multiplayer</div>
+                    <p class="text-sm text-slate-300 mb-4">Súkromná jazda pre 1–4 hráčov. Bez účtu, iba s kódom miestnosti. Kód zdieľaj len s kamarátmi.</p>
+                    <div class="flex flex-col gap-3">
+                        <button id="mp-create" class="menu-btn primary"><span>Vytvoriť miestnosť</span></button>
+                        <label class="text-xs text-slate-300 font-semibold" for="mp-code">Kód miestnosti</label>
+                        <div class="flex gap-2"><input id="mp-code" maxlength="10" inputmode="text" autocomplete="off" spellcheck="false" placeholder="napr. 5KX9TD7P2N" class="min-w-0 flex-1 bg-slate-900 rounded-lg border border-slate-500 text-white font-mono p-3 uppercase" /><button id="mp-copy" class="start-card" type="button" disabled>Kopírovať</button></div>
+                        <button id="mp-join" class="menu-btn"><span>Pripojiť sa</span></button>
+                        <div id="mp-status" role="status" aria-live="polite" class="text-sm text-sky-200">Nie si pripojený.</div>
+                        <button id="mp-play" class="menu-btn primary" style="display:none"><span>Hrať spolu</span></button>
+                        <button id="mp-leave" class="menu-btn" style="display:none"><span>Odpojiť sa</span></button>
+                        <p class="text-xs text-slate-400">Beta: potrebné internetové pripojenie. Hráči si posielajú iba polohy a herný čas cez priame spojenie. Fungovanie závisí od siete a dostupnosti bezplatnej signalizačnej služby.</p>
+                    </div>
+                </div>
+
                 <!-- nastavenia -->
                 <div id="panel-settings" class="card-panel menu-anim w-full max-w-xl p-6 sm:p-7" style="display:none;">
                     <div class="text-2xl font-black text-white mb-2">Nastavenia</div>
@@ -811,8 +833,8 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
                         <div class="seg" data-setting="sound"><button data-val="on">Zapnutý</button><button data-val="off">Vypnutý</button></div>
                     </div>
                     <div class="setting-row">
-                        <div><div class="setting-label">Denná doba</div></div>
-                        <div class="seg" data-setting="time"><button data-val="day">Deň</button><button data-val="sunset">Západ</button><button data-val="night">Večer</button></div>
+                        <div><div class="setting-label">Herný čas • preskočiť na</div><div class="setting-sub">3 sekundy = 1 herná minúta</div></div>
+                        <div class="seg" data-setting="time"><button data-val="day">09:00</button><button data-val="sunset">16:00</button><button data-val="night">17:30</button></div>
                     </div>
                     <div class="setting-row">
                         <div><div class="setting-label">Pohľad</div></div>
@@ -2572,7 +2594,7 @@ const chairlift4Chairs = [];
                 else if (!far && p.root.userData.culled) { p.root.visible = true; p.root.userData.culled = false; }
             };
             crowd.forEach(ip => test(ip.p));
-            npcRiders.forEach(n => test(n.p));
+            npcRiders.forEach(n => { if (!n.p.root.userData.closedSlope) test(n.p); });
             fighters.forEach(f => test(f.p));
         }
 
@@ -6258,6 +6280,8 @@ const chairlift4Chairs = [];
 
         function updateNpcRiders(dt) {
             npcRiders.forEach(n => {
+                if (!resortNpcOpen(n)) { n.p.root.visible = false; n.p.root.userData.culled = false; n.p.root.userData.closedSlope = true; n.lastMark = null; return; }
+                if (n.p.root.userData.closedSlope) { n.p.root.visible = true; n.p.root.userData.closedSlope = false; }
                 if (n.wait > 0) {
                     n.wait -= dt;                       // čaká pri lanovke, potom ide hore
                     if (n.wait <= 0) { n.wait = 0; n.z = n.zMin; n.phase = Math.random() * 6; }
@@ -6778,6 +6802,7 @@ const chairlift4Chairs = [];
             timeOfDay: 'day'
         };
 
+        const resortOps = { minute: 540, phase: '', hudKey: '', groomT: 0, machines: [] };
         const keys = {
             forward: false,
             backward: false,
@@ -7002,6 +7027,7 @@ const chairlift4Chairs = [];
         }
 
         function startLiftRide(liftKey) {
+            if (!resortLiftOpen(liftKey)) { showToast('Lanovka mimo prevádzky', resortPhaseLabel(resortPhase(resortOps.minute))); return; }
             if (state.activeLift || state.boarding || state.seat || state.crash) return;
             const cfg = LIFTS_CONFIG[liftKey];
             if (!cfg) return;
@@ -7652,9 +7678,9 @@ const chairlift4Chairs = [];
         }
         setTimeOfDay('day');
 
-        document.getElementById('btn-time-day').addEventListener('click', () => setTimeOfDay('day'));
-        document.getElementById('btn-time-sunset').addEventListener('click', () => setTimeOfDay('sunset'));
-        document.getElementById('btn-time-night').addEventListener('click', () => setTimeOfDay('night'));
+        document.getElementById('btn-time-day').addEventListener('click', () => resortSeek(540));
+        document.getElementById('btn-time-sunset').addEventListener('click', () => resortSeek(960));
+        document.getElementById('btn-time-night').addEventListener('click', () => resortSeek(1050));
 
         const RS_NAME = { skier: 'Lyžiar', snowboard: 'Snowboardista', sled: 'Sánky', bob: 'Bob', shovel: 'Lopárik' };
         const RS_SUB = { skier: 'Dve lyže a palice', snowboard: 'Snowboardový postoj na hrane', sled: 'Sedíš na sánkach: klzké, driftujú', bob: 'Bob: rýchly, ťažko sa zatáča', shovel: 'Lopárik: sedíš na lopate, šmýka sa' };
@@ -7776,7 +7802,7 @@ const chairlift4Chairs = [];
             if (foundKey) {
                 const cfg = LIFTS_CONFIG[foundKey];
                 document.getElementById('lift-prompt-title').textContent = cfg.name;
-                document.getElementById('lift-prompt-sub').textContent = `Vývoz ${cfg.botAlt} → ${cfg.topAlt} (${formatTime(cfg.duration)})`;
+                document.getElementById('lift-prompt-sub').textContent = resortLiftOpen(foundKey) ? `Vývoz ${cfg.botAlt} → ${cfg.topAlt} (${formatTime(cfg.duration)})` : 'Mimo prevádzky • pozri herný čas';
                 promptEl.classList.remove('hidden');
             } else {
                 promptEl.classList.add('hidden');
@@ -8026,7 +8052,7 @@ const chairlift4Chairs = [];
             updateSnowFx(dt);
             if (state.fakieMode && (state.activity === 'walking' || state.activeLift || state.vx * Math.sin(state.heading) + state.vz * Math.cos(state.heading) > 0.8)) state.fakieMode = false;
             if (state.roll && state.activity !== 'walking') { state.roll = null; playerModel.root.rotation.order = 'XYZ'; }
-            updateCarpet(dt);
+            if (resortLiftOpen('carpet')) updateCarpet(dt);
             updateParkFun(dt);
             updateArena(dt);
             const timeSec = performance.now() * 0.001;
@@ -8038,11 +8064,12 @@ const chairlift4Chairs = [];
 
             // 1. Animate all 3 Lifts continuously at identical speed for boarded & unboarded carriers
             const lineVelocity=key=>key==='chair4'?CHAIR1.vLine:towPaths[key].half/LIFTS_CONFIG[key].duration;
-            for(const w of bullwheels)w.rotation.y+=(w.userData.line==='chair4'?-1:1)*dt*lineVelocity(w.userData.line)/w.userData.radius;
-            for(const rope of movingRopes)rope.tex.offset.x=(rope.tex.offset.x-dt*lineVelocity(rope.key)/rope.pitch)%1;
-            updateChairLift1(dt,timeSec);
-            moveTow('poma2',poma2Hangers,dt,timeSec);
-            moveTow('kotva3',kotva3Bars,dt,timeSec);
+            const drive = key => (resortLiftOpen(key) || state.activeLift === key) ? dt : 0;
+            for(const w of bullwheels)w.rotation.y+=(w.userData.line==='chair4'?-1:1)*drive(w.userData.line)*lineVelocity(w.userData.line)/w.userData.radius;
+            for(const rope of movingRopes)rope.tex.offset.x=(rope.tex.offset.x-drive(rope.key)*lineVelocity(rope.key)/rope.pitch)%1;
+            updateChairLift1(drive('chair4'),timeSec);
+            moveTow('poma2',poma2Hangers,drive('poma2'),timeSec);
+            moveTow('kotva3',kotva3Bars,drive('kotva3'),timeSec);
             if (menu.open && menu.mode === 'main') { updateMenuCamera(dt); return; }
 
             // Proximity calculations for Après-Ski Fly music & lift machinery audio
@@ -8053,7 +8080,8 @@ const chairlift4Chairs = [];
             const dL2 = (state.z >= 55 && state.z <= 225) ? Math.abs(state.x - getLift2X(state.z)) : 99;
             const dL3 = (state.z >= -295 && state.z <= 225) ? Math.abs(state.x - getLift3X(state.z)) : 99;
             const minLiftDist = Math.min(dL1, dL2, dL3);
-            const liftProximity = Math.max(0, 1 - minLiftDist / 26);
+            const openDist = Math.min((resortLiftOpen('chair4') || state.activeLift === 'chair4') ? dL1 : 99, (resortLiftOpen('poma2') || state.activeLift === 'poma2') ? dL2 : 99, (resortLiftOpen('kotva3') || state.activeLift === 'kotva3') ? dL3 : 99);
+            const liftProximity = Math.max(0, 1 - openDist / 26);
 
             updateBarStatus(dt);
             if (state.crash && !state.activeLift && !state.boarding && !state.seat) {
@@ -9984,7 +10012,7 @@ if (t > 1.6) done = true;
         // 9. HLAVNÉ MENU, NAČÍTAVANIE, PAUZA A NASTAVENIA
         // =========================================================================
         const menu = { open: false, mode: 'main', panel: null, startKey: 'top1', started: false, shot: 0, shotT: 0, fading: false, fadeOn: false, tipTimer: 0, tipIdx: 0 };
-        const settings = { sound: 'on', time: 'sunset', style: 'skier', view: 'third', quality: 'medium', shadows: economy?'off':'on', mouse: 'lock', fpsPc: '60', resPc: 'auto', dust: 'on', sens: 'mid', invertY: 'off', recenter: 'off', gender: 'm', jacket: 'sky', voices: 'on', barMusic: 'mine', fps: modest?'30':'60', res: 'auto', autoRes: 'on', light: 'full', aa: 'off' };
+        const settings = { sound: 'on', time: 'day', style: 'skier', view: 'third', quality: 'medium', shadows: economy?'off':'on', mouse: 'lock', fpsPc: '60', resPc: 'auto', dust: 'on', sens: 'mid', invertY: 'off', recenter: 'off', gender: 'm', jacket: 'sky', voices: 'on', barMusic: 'mine', fps: modest?'30':'60', res: 'auto', autoRes: 'on', light: 'full', aa: 'off' };
         try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* bez uloženia */ }
         settings.barMusic = 'synth';   // v bare hrá Dance set (bez prepínača)
         if (IS_TOUCH) {
@@ -10163,7 +10191,7 @@ if (t > 1.6) done = true;
             setResolution(); syncViewport(true);
             applyUltraLook(q);
             useDayShadows=settings.shadows==='on'&&q!=='low';
-            setTimeOfDay(settings.time);
+            applyResortSky(true);
             if ((settings.style === 'shovel' && !isUnl('veh_shovel')) || (settings.style === 'sled' && !isUnl('veh_sled')) || (settings.style === 'bob' && !isUnl('veh_bob'))) settings.style = 'skier';
             if (settings.freestyle && !isUnl('ski_free')) settings.freestyle = false;
             if (settings.freeboard && !isUnl('board_free')) settings.freeboard = false;
@@ -10192,7 +10220,7 @@ if (t > 1.6) done = true;
 
         function showPanel(name) {
             menu.panel = name;
-            ['start', 'char', 'shop', 'settings', 'controls', 'about'].forEach(n => {
+            ['start', 'char', 'shop', 'settings', 'controls', 'about', 'multiplayer'].forEach(n => {
                 const el = document.getElementById('panel-' + n);
                 const on = n === name;
                 el.style.display = on ? 'block' : 'none';
@@ -10480,6 +10508,7 @@ if (t > 1.6) done = true;
         }
 
         // ---- väzby tlačidiel ----
+        document.getElementById('mi-multiplayer').addEventListener('click', () => { menuBlip(640); showPanel(menu.panel === 'multiplayer' ? null : 'multiplayer'); });
         document.getElementById('mi-arena').addEventListener('click', () => { menu.gameMode = 'arena'; menu.startKey = 'top1'; startGame(); });
         document.getElementById('mi-free').addEventListener('click', () => { menu.gameMode = 'free'; startGame(); });
         document.getElementById('mi-tutorial').addEventListener('click', () => { menu.gameMode = 'free'; menu.startKey = 'top4'; menu.tutorial = true; startGame(); });
@@ -10505,7 +10534,9 @@ if (t > 1.6) done = true;
             if (!k) return;
             settings[k] = v;
             saveSettings();
-            if (k === 'sound') {
+            if (k === 'time') {
+                resortSeek(({day:540,sunset:960,night:1050})[v] || 540);
+            } else if (k === 'sound') {
                 if (menu.started && (v === 'on') !== audioEngine.enabled) document.getElementById('btn-sound').click();
             } else if (k === 'mouse' || k === 'sens' || k === 'invertY' || k === 'recenter') {
                 if (k === 'mouse' && v === 'drag' && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
@@ -10581,6 +10612,7 @@ if (t > 1.6) done = true;
             lastFrameTime = now;
 
             syncViewport();
+            resortFrame(dt);
             const tapJump = jumpQueued && !menu.open && !barUi.open;
             if (tapJump) { keys.jump = true; jumpQueued = false; }
             if(photo.on)fly(dt);
@@ -10789,17 +10821,18 @@ flakeG.setAttribute('position',new THREE.BufferAttribute(flakeData,3));
 const flurry=new THREE.Points(flakeG,new THREE.PointsMaterial({map:glowTex,size:.093,transparent:true,opacity:.62,depthWrite:false,color:0xffffff}));
 scene.add(flurry);let mistClock=0;
 function weather(dt){
- flurry.visible=settings.quality!=='low';if(!flurry.visible)return;
+ flurry.visible=settings.quality!=='low';
  flurry.position.copy(camera.position);
  for(let i=0;i<flakeData.length;i+=3){
   flakeData[i]+=dt*(.47+.28*Math.sin(winterTime.value+i));if(flakeData[i]>24)flakeData[i]-=48;
   flakeData[i+1]-=dt*(.67+(i%11)*.064);if(flakeData[i+1]<-24)flakeData[i+1]+=48;
  }
  flakeG.attributes.position.needsUpdate=true;
- mistClock+=dt;if(mistClock>.049){mistClock=0;
+ if(!resortSnowActive()) { mistClock=0; return; }
+ mistClock+=dt;if(mistClock>(settings.quality==='low'?.14:.049)){mistClock=0;
   for(const gun of scene.userData.mist){
     if(!gun.y||(camera.position.x-gun.x)**2+(camera.position.z-gun.z)**2>11000)continue;
-    emitSnow(gun.x,gun.y,gun.z+.68,.63,3.8,7.8,3,.44,1.2);
+    emitSnow(gun.x,gun.y,gun.z+.68,.63,3.8,7.8,settings.quality==='low'?1:3,.44,1.2);
   }
  }
 }
@@ -10858,6 +10891,284 @@ window.addEventListener('pagehide',e=>{
  if(composer){composer.renderTarget1.dispose();composer.renderTarget2.dispose();bloom.dispose();composer.copyPass?.material?.dispose()}
  renderer.dispose();
 });
+
+/* Resort operation — game clock based on standard opening hours. */
+function resortPhase(m) {
+ if (m>=540 && m<960) return 'day';
+ if (m>=960 && m<1050) return 'groom';
+ if (m>=1050 && m<1230) return 'evening';
+ return 'closed';
+}
+function resortPhaseLabel(p){return ({day:'Denná prevádzka',groom:'Úprava svahov',evening:'Večerné lyžovanie',closed:'Zatvorené'})[p]}
+function resortClockText(m){m=Math.floor(m)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function resortPractice(){return ARENA.on || TUT.on}
+function resortLiftOpen(key) {
+ if (resortPractice()) return true;
+ const p=resortPhase(resortOps.minute);
+ return p==='day'||(p==='evening'&&key==='chair4');
+}
+function resortNpcOpen(n){return resortLiftOpen(n.fn===getSlope1X?'chair4':'other')}
+function resortSnowActive(){const p=resortPhase(resortOps.minute);return !resortPractice() && (p==='groom'||p==='closed')}
+function resortSky(){const m=resortOps.minute;return m>=510&&m<960?'day':m>=960&&m<1050?'sunset':'night'}
+function applyResortSky(force=false){const mode=resortSky();if(force||state.timeOfDay!==mode)setTimeOfDay(mode)}
+function resortSeek(m, remote=false){
+ if(!remote && mp.role==='guest') {showToast('Čas nastavuje hostiteľ','Spoločný čas miestnosti');return}
+ if(!Number.isFinite(m))return;
+ resortOps.minute=((m%1440)+1440)%1440;
+ applyResortSky();resortHud();
+ if(!remote){settings.time=resortSky();saveSettings();settingsToUi();}
+}
+function resortHud(){
+ const p=resortPhase(resortOps.minute),t=resortClockText(resortOps.minute),s=resortPractice()?'Tréning • voľná prevádzka':resortPhaseLabel(p);
+ const key=t+s;if(key===resortOps.hudKey)return;resortOps.hudKey=key;
+ document.getElementById('resort-clock-time').textContent=t;
+ const el=document.getElementById('resort-clock-status');el.textContent=s;
+ el.className='font-semibold '+({day:'text-emerald-300',evening:'text-sky-300',groom:'text-amber-300',closed:'text-slate-300'})[p];
+ document.getElementById('resort-clock-next').textContent=({day:'do 16:00',groom:'do 17:30 • ratrak + delá',evening:'do 20:30',closed:'otvorenie 09:00'})[p];
+}
+function resortFrame(dt){
+ if(menu.started&&!resortPractice()&&(!menu.open||mp.role==='host')&&mp.role!=='guest'&&!photo.on)resortOps.minute=(resortOps.minute+dt/3)%1440;
+ applyResortSky();resortHud();
+ const p=resortPhase(resortOps.minute);
+ if(resortOps.phase!==p){
+   if(resortOps.phase && menu.started && !resortPractice()){
+     if(state.boarding&&!resortLiftOpen(state.boarding.key))cancelBoarding();
+     showToast(resortPhaseLabel(p),p==='groom'?'16:00 – 17:30 • ratrakovanie a zasnežovanie':p==='evening'?'Osvetlená hlavná zjazdovka • 4-sedačka':p==='closed'?'Lanovky mimo prevádzky':'Všetky lanovky v prevádzke');
+   }
+   resortOps.phase=p;
+ }
+ resortMachines(dt);mpFrame(dt);
+}
+function resortCreateMachine(color,path,lo,hi,offset){
+ const root=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,roughness:.65}),dark=new THREE.MeshStandardMaterial({color:0x192331,roughness:.96}),steel=new THREE.MeshStandardMaterial({color:0x64748b,metalness:.5,roughness:.5}),glass=new THREE.MeshStandardMaterial({color:0x6da4c9,metalness:.3,roughness:.24}),lamp=new THREE.MeshBasicMaterial({color:0xffe6a3});
+ const B=(w,h,d,x,y,z,m)=>{const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);a.castShadow=true;a.receiveShadow=true;root.add(a);return a};
+ B(2.6,.6,3.75,0,.72,0,paint);B(2.08,.88,1.75,0,1.42,.65,paint);B(1.95,.58,1.6,0,1.99,.64,glass);B(2.22,.16,1.83,0,2.38,.64,paint);
+ B(2.02,.58,1.36,0,1.37,-1.03,dark);B(4.05,.72,.24,0,.54,2.14,steel);B(4.18,.27,.25,0,.17,2.2,paint);B(3.9,.45,.83,0,.24,-2.14,steel);
+ for(const x of [-1.6,1.6]){
+  B(1.02,.78,3.94,x,.42,0,dark);
+  for(let i=0;i<13;i++)B(1.07,.05,.09,x,.84,-1.78+i*.30,steel);
+  B(.32,.23,.08,x*.55,2.21,1.49,lamp);B(.21,.17,.07,x*.54,1.12,-1.75,lamp);
+ }
+ for(let i=0;i<16;i++)B(.055,.085,.58,-1.8+i*.24,.06,-2.14,dark);
+ const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.23,10),new THREE.MeshBasicMaterial({color:0xff982f}));beacon.position.set(.66,2.57,.18);root.add(beacon);
+ root.visible=false;scene.add(root);resortOps.machines.push({root,beacon,path,lo,hi,offset,clearT:0});
+}
+function resortGroomAt(x,z){
+ const r=5.0,rr=r*r;
+ for(let k=0;k<grooves.length;k+=6){
+   if(grooves[k+1]===0&&grooves[k+4]===0)continue;
+   if((grooves[k]-x)**2+(grooves[k+2]-z)**2<rr||(grooves[k+3]-x)**2+(grooves[k+5]-z)**2<rr)grooves.fill(0,k,k+6);
+ }
+ trackG.attributes.position.needsUpdate=true;
+ if(Math.hypot(state.x-x,state.z-z)<r&&!state.activeLift)clearSkiTrails();
+}
+function resortMachines(dt){
+ if(!resortOps.machines.length)return;
+ const m=resortOps.minute,p=resortPhase(m),groom=!resortPractice()&&(p==='groom'||m>=1230&&m<1320);
+ const start=p==='groom'?960:1230;
+ const t=Math.max(0,Math.min(1,(m-start)/90));
+ for(const o of resortOps.machines){
+   o.root.visible=groom;
+   if(!groom)continue;
+   const up=t<.5,u=up?t*2:2-2*t, z=THREE.MathUtils.lerp(o.hi,o.lo,u);
+   const shift=THREE.MathUtils.lerp(o.offset-3,o.offset+3,THREE.MathUtils.smoothstep(t,.48,.52));
+   const x=o.path(z)+shift, z2=z+(up?-1:1)*1.5, x2=o.path(z2)+shift;
+   const y=getTerrainHeight(x,z),y2=getTerrainHeight(x2,z2);
+   o.root.position.set(x,y+.04,z);
+   o.root.rotation.set(-Math.atan2(y2-y,Math.hypot(x2-x,z2-z)),Math.atan2(x2-x,z2-z),0,'YXZ');
+   o.beacon.visible= Math.floor(performance.now()/220)%2===0;
+   o.clearT+=dt;
+   if(o.clearT>.32){o.clearT=0;resortGroomAt(x,z);if(Math.hypot(camera.position.x-x,camera.position.z-z)<85)emitSnow(x,y+.22,z,0,1.5,0,3,.27,2)}
+ }
+}
+resortCreateMachine(0xdc2626,getSlope1X,-310,306,5);
+resortCreateMachine(0xeab308,getSlope2X,-315,210,-6);
+
+
+/* Private four-player skiing rooms. PeerJS is loaded only on explicit request. */
+const mp={role:'',code:'',peer:null,id:'',connections:new Map(),positions:new Map(),avatars:new Map(),ready:false,serial:0,lastSend:0,stamp:0,timer:null,script:null};
+const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v1-';
+const mpEl=id=>document.getElementById(id);
+function mpStatus(message){
+ if(message!==undefined)mpEl('mp-status').textContent=message;
+ const active=!!mp.role;
+ mpEl('mp-create').disabled=active;mpEl('mp-join').disabled=active;
+ mpEl('mp-code').readOnly=active;mpEl('mp-copy').disabled=!mp.ready||mp.role!=='host';
+ mpEl('mp-leave').style.display=active?'':'none';
+ mpEl('mp-play').style.display=mp.ready?'':'none';
+ const hud=mpEl('resort-mp-hud');
+ hud.style.display=mp.ready?'':'none';
+ if(mp.ready)hud.textContent='ONLINE • '+(mp.role==='host'?1+mpOpenConnections().length:1+mp.positions.size)+' / '+MP_LIMIT+' hráči';
+}
+function mpOpenConnections(){return Array.from(mp.connections.values()).filter(c=>c.open)}
+function mpLoadLibrary(){
+ if(typeof window.Peer==='function')return Promise.resolve();
+ if(mp.script)return mp.script;
+ mp.script=new Promise((resolve,reject)=>{
+  const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';tag.async=true;
+  const timer=setTimeout(()=>{tag.remove();reject(new Error('timeout'))},12000);
+  tag.onload=()=>{clearTimeout(timer);typeof window.Peer==='function'?resolve():reject(new Error('library unavailable'))};
+  tag.onerror=()=>{clearTimeout(timer);tag.remove();reject(new Error('library download failed'))};
+  document.head.appendChild(tag);
+ }).catch(e=>{mp.script=null;throw e});
+ return mp.script;
+}
+function mpCode(){
+ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint8Array(10);
+ crypto.getRandomValues(a);return Array.from(a,x=>chars[x%chars.length]).join('');
+}
+function mpRemoveAvatar(id){
+ const a=mp.avatars.get(id);if(!a)return;
+ scene.remove(a.p.root);mp.avatars.delete(id);
+ // Geometry from outfit() is shared with NPCs; dispose only per-avatar parts.
+ for(const g of a.ownedGeos)g.dispose();
+}
+function mpStop(message='Nie si pripojený.'){
+ ++mp.serial;clearTimeout(mp.timer);mp.timer=null;const old=mp.peer;
+ mp.role='';mp.code='';mp.id='';mp.peer=null;mp.ready=false;
+ for(const c of mp.connections.values())try{c.close()}catch(e){}
+ mp.connections.clear();mp.positions.clear();for(const id of [...mp.avatars.keys()])mpRemoveAvatar(id);
+ if(old)try{old.destroy()}catch(e){}
+ mpEl('mp-code').value='';mpStatus(message);
+}
+function mpSend(c,data){if(c?.open)try{c.send(data)}catch(e){}}
+function mpValidate(p){
+ if(!p||typeof p!=='object')return null;
+ const {x,y,z,h,gear}=p;
+ if(![x,y,z,h].every(Number.isFinite)||Math.abs(x)>600||Math.abs(z)>650||y< -30||y>500||Math.abs(h)>50)return null;
+ return {x,y,z,h,gear:gear==='board'?'board':gear==='walk'?'walk':'skis',tuck:p.tuck===true};
+}
+function mpLocal(){
+ if(!menu.started||menu.open||ARENA.on||TUT.on||photo.on||barInside())return null;
+ const p=playerModel.root.getWorldPosition(new THREE.Vector3());
+ return mpValidate({x:p.x,y:p.y,z:p.z,h:wrapPI(state.heading),gear:state.activity==='walking'?'walk':state.riderStyle==='snowboard'?'board':'skis',tuck:state.tuck>.6});
+}
+function mpPacket(){
+ const local=mpLocal(),items=[];
+ if(local)items.push([mp.id,local]);
+ for(const c of mpOpenConnections()){
+  const entry=mp.positions.get(c.peer);
+  if(entry&&performance.now()-entry.at<3500)items.push([c.peer,entry.p]);
+ }
+ return {v:1,type:'world',minute:resortOps.minute,players:items,count:1+mpOpenConnections().length};
+}
+function mpReceive(c,msg){
+ if(!mp.role || !msg || typeof msg!=='object'||msg.v!==1)return;
+ if(mp.role==='host'&&msg.type==='pose'){
+  const p=mpValidate(msg.p);if(p)mp.positions.set(c.peer,{p,at:performance.now()});else mp.positions.delete(c.peer);
+ }else if(mp.role==='guest'&&msg.type==='world'){
+  if(Number.isFinite(msg.minute)&&msg.minute>=0&&msg.minute<1440)resortSeek(msg.minute,true);
+  if(!Array.isArray(msg.players)||msg.players.length>MP_LIMIT)return;
+  const next=new Map();
+  for(const entry of msg.players){
+   if(!Array.isArray(entry)||typeof entry[0]!=='string'||entry[0].length>100||entry[0]===mp.id)continue;
+   const p=mpValidate(entry[1]);if(p)next.set(entry[0],{p,at:performance.now()});
+  }
+  mp.positions=next;mp.stamp=performance.now();
+  if(Number.isInteger(msg.count)&&msg.count>=1&&msg.count<=MP_LIMIT)mpEl('resort-mp-hud').textContent='ONLINE • '+msg.count+' / '+MP_LIMIT+' hráči';
+ }else if(mp.role==='guest'&&msg.type==='full')mpStop('Miestnosť je plná. Skús inú.');
+}
+function mpBind(c,serial){
+ if(mp.role==='host'&&mp.connections.size>=MP_LIMIT-1){c.on('open',()=>{mpSend(c,{v:1,type:'full'});setTimeout(()=>c.close(),150)});return}
+ mp.connections.set(c.peer,c);
+ c.on('open',()=>{
+  if(serial!==mp.serial){c.close();return}
+  clearTimeout(mp.timer);mp.timer=null;
+  mp.ready=true;mp.stamp=performance.now();
+  mpStatus(mp.role==='host'?'Miestnosť '+mp.code+' • '+(1+mpOpenConnections().length)+' / '+MP_LIMIT:'Pripojené • miestnosť '+mp.code);
+  if(mp.role==='host')mpSend(c,mpPacket());
+ });
+ c.on('data',msg=>{if(serial===mp.serial&&c.open)mpReceive(c,msg)});
+ c.on('close',()=>{
+  if(serial!==mp.serial||!mp.role)return;
+  mp.connections.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);
+  if(mp.role==='guest')mpStop('Hostiteľ ukončil spojenie alebo vypadla sieť.');
+  else mpStatus('Miestnosť '+mp.code+' • '+(1+mpOpenConnections().length)+' / '+MP_LIMIT);
+ });
+ c.on('error',()=>{
+  if(serial!==mp.serial)return;
+  if(mp.role==='guest')mpStop('Spojenie sa nepodarilo. Skús správny kód alebo inú sieť.');
+  else {mp.connections.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);try{c.close()}catch(e){}mpStatus('Jeden hráč sa odpojil.')}
+ });
+}
+async function mpStart(role){
+ if(mp.role)return;
+ let code=role==='host'?mpCode():mpEl('mp-code').value.trim().toUpperCase();
+ if(!/^[A-Z2-9]{10}$/.test(code)){mpStatus('Zadaj platný 10-znakový kód.');return}
+ if(!window.RTCPeerConnection){mpStatus('Tento prehliadač nepodporuje priame spojenie.');return}
+ const serial=++mp.serial;mp.role=role;mp.code=code;mpEl('mp-code').value=code;mpStatus('Pripájam k bezplatnej signalizačnej službe…');
+ try{
+  await mpLoadLibrary();if(serial!==mp.serial)return;
+  const peer=role==='host'?new window.Peer(MP_PREFIX+code):new window.Peer();
+  mp.peer=peer;
+  mp.timer=setTimeout(()=>{if(serial===mp.serial&&!mp.ready)mpStop('Pripojenie vypršalo. Skontroluj kód, internet alebo skús znova.')},18000);
+  peer.on('open',id=>{
+   if(serial!==mp.serial)return;
+   mp.id=id;
+   if(role==='host'){
+    clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mpStatus('Miestnosť '+code+' • 1 / '+MP_LIMIT+' hráči. Pošli kód kamarátom.');
+   }else mpBind(peer.connect(MP_PREFIX+code,{reliable:false}),serial);
+  });
+  peer.on('connection',c=>{if(serial===mp.serial&&role==='host')mpBind(c,serial);else c.close()});
+  peer.on('error',err=>{
+   if(serial!==mp.serial)return;
+   if(!mp.ready || err.type==='unavailable-id')mpStop(err.type==='peer-unavailable'?'Miestnosť sa nenašla. Hostiteľ musí byť online.':'Nepodarilo sa pripojiť k multiplayeru. Skús znova.');
+   else mpStatus('Sieťové upozornenie. Ak spojenie nefunguje, odpoj sa a pripoj znova.');
+  });
+  peer.on('disconnected',()=>{if(serial===mp.serial&&mp.ready){try{peer.reconnect()}catch(e){}}});
+ }catch(e){if(serial===mp.serial)mpStop('Multiplayer sa nenačítal. Skontroluj internet a skús znova.')}
+}
+function mpMakeAvatar(id,p){
+ const palette=[0x16a34a,0x0ea5e9,0xf97316,0xa855f7];
+ const index=Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0)%palette.length;
+ const model=makePerson({shirt:palette[index],pants:0x172554,hat:0x1e293b});
+ const skis=addSkisTo(model,palette[index]),board=addBoardTo(model,palette[index]);
+ const ownedGeos=new Set();model.root.traverse(o=>{if(o.geometry)ownedGeos.add(o.geometry)});
+ outfit(model,false);
+ model.root.rotation.order='YXZ';model.root.position.set(p.x,p.y,p.z);model.root.rotation.y=p.h;
+ scene.add(model.root);
+ const a={p:model,skis,board,ownedGeos};mp.avatars.set(id,a);return a;
+}
+function mpFrame(dt){
+ if(!mp.ready)return;
+ const now=performance.now();
+ if(now-mp.lastSend>125){
+  mp.lastSend=now;
+  if(mp.role==='host'){
+   for(const [id,p] of mp.positions)if(now-p.at>3500)mp.positions.delete(id);
+   const packet=mpPacket();for(const c of mpOpenConnections())mpSend(c,packet);
+  }else{
+   const c=mpOpenConnections()[0];mpSend(c,{v:1,type:'pose',p:mpLocal()});
+   if(now-mp.stamp>8000){mpStop('Hostiteľ neodpovedá. Pripoj sa znova.');return}
+  }
+ }
+ for(const [id,a] of mp.avatars)if(!mp.positions.has(id)||now-mp.positions.get(id).at>3500)mpRemoveAvatar(id);
+ for(const [id,entry] of mp.positions){
+  const pos=entry.p,a=mp.avatars.get(id)||mpMakeAvatar(id,pos),root=a.p.root;
+  if(Math.hypot(root.position.x-pos.x,root.position.y-pos.y,root.position.z-pos.z)>35)root.position.set(pos.x,pos.y,pos.z);
+  else {const k=1-Math.exp(-dt*12);root.position.x+=(pos.x-root.position.x)*k;root.position.y+=(pos.y-root.position.y)*k;root.position.z+=(pos.z-root.position.z)*k}
+  root.rotation.y+=wrapPI(pos.h-root.rotation.y)*(1-Math.exp(-dt*13));
+  a.skis.visible=pos.gear==='skis';a.board.visible=pos.gear==='board';
+  a.p.hipPivot.rotation.x=pos.tuck?.47:pos.gear==='walk'?0:.16;
+  a.p.leftKnee.rotation.x=a.p.rightKnee.rotation.x=pos.tuck?.58:pos.gear==='walk'?.05:.28;
+  root.visible=!ARENA.on&&!TUT.on&&!barInside();
+ }
+}
+mpEl('mp-create').addEventListener('click',()=>mpStart('host'));
+mpEl('mp-join').addEventListener('click',()=>mpStart('guest'));
+mpEl('mp-leave').addEventListener('click',()=>mpStop());
+mpEl('mp-copy').addEventListener('click',async()=>{
+ if(!mp.code)return;
+ try{await navigator.clipboard.writeText(mp.code);mpStatus('Kód skopírovaný: '+mp.code)}
+ catch(e){mpEl('mp-code').focus();mpEl('mp-code').select();mpStatus('Označený kód skopíruj ručne.')}
+});
+mpEl('mp-play').addEventListener('click',()=>{
+ if(!mp.ready)return;
+ if(menu.started&&menu.mode==='pause'&&!ARENA.on&&!TUT.on){resumeGame();return}
+ menu.gameMode='free';menu.tutorial=false;menu.startKey=resortLiftOpen('chair4')?'top1':'bot_chair4';startGame();
+});
+window.addEventListener('pagehide',e=>{if(!e.persisted&&mp.role)mpStop()});
+
 window.onload = function () {
             spawnAt('top1');
             applySettings();
