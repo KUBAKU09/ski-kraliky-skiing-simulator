@@ -473,7 +473,7 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
         <div id="bar-prompt" class="hidden pointer-events-auto gp-glass rounded-xl px-3.5 py-2.5 border-amber-400/50 bg-slate-900/90 flex items-center gap-3 mt-0.5 shadow-xl">
             <div class="text-xs">
                 <div id="bar-prompt-title" class="font-bold text-white">Après Ski Fly • pult</div>
-                <div id="bar-prompt-sub" class="text-amber-200 text-[11px]">Horúca čokoláda, Jägermeister, čaj</div>
+                <div id="bar-prompt-sub" class="text-amber-200 text-[11px]">Horúca čokoláda, Jablkový nápoj, čaj</div>
             </div>
             <button id="btn-bar-action" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs tracking-wide transition shrink-0">OBJEDNAŤ</button>
         </div>
@@ -550,7 +550,7 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
     </div>
     <div id="seat-panel" style="display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:45;gap:8px;">
         <button class="tb" data-seat="choc" style="position:static;width:auto;height:48px;padding:0 14px;font-size:13px;">🍫 Čokoláda</button>
-        <button class="tb" data-seat="jager" style="position:static;width:auto;height:48px;padding:0 14px;font-size:13px;">🥃 Jägermeister</button>
+        <button class="tb" data-seat="apple" style="position:static;width:auto;height:48px;padding:0 14px;font-size:13px;">🍎 Jablkový nápoj</button>
         <button class="tb" data-seat="tea" style="position:static;width:auto;height:48px;padding:0 14px;font-size:13px;">🍵 Čaj</button>
         <button class="tb" data-seat="stand" style="position:static;width:auto;height:48px;padding:0 14px;font-size:13px;color:#fde68a;">Vstať</button>
     </div>
@@ -576,7 +576,7 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
             </div>
             <div class="flex flex-col gap-2">
                 <button data-drink="choc" class="menu-btn"><span class="text-xl">🍫</span><span>Horúca čokoláda</span><span class="hint">1</span></button>
-                <button data-drink="jager" class="menu-btn"><span class="text-xl">🥃</span><span>Jägermeister</span><span class="hint">2</span></button>
+                <button data-drink="apple" class="menu-btn"><span class="text-xl">🍎</span><span>Jablkový nápoj</span><span class="hint">2</span></button>
                 <button data-drink="tea" class="menu-btn"><span class="text-xl">🍵</span><span>Čaj s medom</span><span class="hint">3</span></button>
             </div>
         </div>
@@ -4939,14 +4939,14 @@ const chairlift4Chairs = [];
             const elbow = arm.userData.elbow;
             const cup = new THREE.Group();
             cup.position.set(0, -0.27, 0.0);
-            if (kind === 'shot') {                                    // panák Jägermeistera
+            if (kind === 'shot') {                                    // panák jablkového nápoja
                 const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.09, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55, roughness: 0.08 }));
                 gl.position.y = 0.04;
                 cup.add(gl);
                 const jl = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.055, 12), npcMat(0x2a1708, 0.2));
                 jl.position.y = 0.032;
                 cup.add(jl);
-            } else if (kind === 'bottle') {                           // zelená fľaša Jägermeister
+            } else if (kind === 'bottle') {                           // zelená fľaša Jablkový nápoj
                 const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.2, 10), npcMat(0x14532d, 0.2));
                 bd.position.y = 0.1;
                 cup.add(bd);
@@ -5062,10 +5062,10 @@ const chairlift4Chairs = [];
                 bubbleTex.push(new THREE.CanvasTexture(c));
             }
         })();
-        // bubliny opitých: emoji panák / pivo / smiech
+        // bubliny rozhovorov
         const bubbleTexTipsy = [];
         (function makeTipsyBubbles() {
-            ['🥃', '🍻', '😂'].forEach(em => {
+            ['🍎', '☕', '😂'].forEach(em => {
                 const c = document.createElement('canvas');
                 c.width = 128; c.height = 96;
                 const x = c.getContext('2d');
@@ -5523,7 +5523,7 @@ const chairlift4Chairs = [];
                 { shirt: 0xef4444, pants: 0x334155, hair: 0x2b1d12, hat: 0x1e293b, build: 1.08 },
                 { shirt: 0x22c55e, pants: 0x1e293b, hair: 0xb45309, longHair: true, hat: 0xf97316, scale: 0.95 });
 
-            // --- voľné miesta na sedenie (interaktívne) + fľaša Jägermeister ---
+            // --- voľné miesta na sedenie (interaktívne) + fľaša Jablkový nápoj ---
             const leather = npcMat(0xb91c1c, 0.55), leatherDark = npcMat(0x7f1d1d, 0.6);
             function sofa(sx, sz, yaw) {
                 const sg = new THREE.Group();
@@ -5594,11 +5594,11 @@ const chairlift4Chairs = [];
                 { look: { shirt: 0x7c3aed, pants: 0x1e293b, hair: 0x7c2d12, longHair: true, scale: 0.94 }, cup: 'R' }
             ].map((m, i) => {
                 const a = 0.5 + i * Math.PI / 2;
-                return put(m.look, A.x + Math.cos(a) * 1.15, A.z + Math.sin(a) * 1.15, A.x, A.z, m.cup, 'shot');
+                return put(m.look, A.x + Math.cos(a) * 1.15, A.z + Math.sin(a) * 1.15, A.x, A.z, m.cup);
             });
             ad.forEach(ip => { ip.sipPeriod = 3.5 + Math.random() * 2.5; });
             const adG = makeConversation(ad, 1.0);
-            adG.tipsy = true;                                          // posmiešky, kývanie a emoji v bublinách
+            adG.tipsy = false;                                          // posmiešky, kývanie a emoji v bublinách
 
             // 2) 17-ročný chalan a 17-ročná baba (mobil má baba)
             const boy = put({ shirt: 0x0891b2, pants: 0x334155, hair: 0x111827, hat: 0x1e293b, build: 0.97 }, 2.65, -5.7, 3.75, -5.7);
@@ -7424,7 +7424,7 @@ const chairlift4Chairs = [];
             if (menu.open || ['SELECT','INPUT','TEXTAREA'].includes(e.target?.tagName)) return;
             if (barUi.open) {
                 if (e.code === 'Digit1') orderDrink('choc');
-                else if (e.code === 'Digit2') orderDrink('jager');
+                else if (e.code === 'Digit2') orderDrink('apple');
                 else if (e.code === 'Digit3') orderDrink('tea');
                 else if (e.code === 'Escape' || e.code === 'KeyE') closeOrder();
                 e.preventDefault();
@@ -7434,7 +7434,7 @@ const chairlift4Chairs = [];
             if (state.seat) {
                 if (state.seat.phase === 'sit') {
                     if (e.code === 'Digit1') orderDrink('choc');
-                    else if (e.code === 'Digit2') orderDrink('jager');
+                    else if (e.code === 'Digit2') orderDrink('apple');
                     else if (e.code === 'Digit3') orderDrink('tea');
                     else if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'KeyS') standUp();
                     else if (e.code === 'KeyX') barExit();
@@ -7895,12 +7895,7 @@ const chairlift4Chairs = [];
                 camera.rotateZ(-.026*velocityCam*(state.turnRate||0)+vibration*Math.sin(winterTime.value*43));
                 camera.rotateX(vibration*Math.cos(winterTime.value*54));
             }
-            const drunkCam = Math.min(1, state.alcohol / 1.6);
-            if (drunkCam > 0.03) {
-                const tw = performance.now() * 0.001;
-                camera.rotateZ(Math.sin(tw * 0.9) * 0.07 * drunkCam);
-                camera.rotateX(Math.sin(tw * 1.3 + 1) * 0.02 * drunkCam);
-            }
+
         }
 
         // Interactive Downhill-Oriented Resort Minimap (+X Left, -X Right, +Z Down)
@@ -8309,8 +8304,7 @@ const chairlift4Chairs = [];
             state.tuck += (tuckTarget - state.tuck) * Math.min(1, dt * (tuckTarget > state.tuck ? 5.0 : 3.2));
             const speedNow = Math.hypot(state.vx, state.vz);
             const turnAuth = (1 - 0.15 * state.tuck) / (1 + Math.pow(speedNow / 22, 2)) * (VK ? VK.turn : 1);
-            const drunkLv = Math.min(1, state.alcohol / 1.6);
-            const targetTurnRate = state.grounded ? (steerInput * reverseSign * 2.3 * turnAuth + (drunkLv > 0.2 ? Math.sin(performance.now() * 0.0013) * 0.55 * drunkLv : 0)) : 0;
+            const targetTurnRate = state.grounded ? steerInput * reverseSign * 2.3 * turnAuth : 0;
             state.turnRate += (targetTurnRate - state.turnRate) * Math.min(1, dt * 8.5);
             state.heading += state.turnRate * dt;
             state._fk = false;
@@ -8568,7 +8562,7 @@ const chairlift4Chairs = [];
         // =========================================================================
         const barUi = { open: false };
         const drinkMeshes = { mug: null, shot: null };
-        state.alcohol = 0;      // promile
+        // Nápoje sú nealkoholické.
         state.warm = 0;         // sekundy „zahriaty"
         state.seat = null;
         state.drink = null;
@@ -8631,8 +8625,8 @@ const chairlift4Chairs = [];
         }
         function giveDrink(id) {
             ensureDrinkMeshes();
-            drinkMeshes.mug.visible = (id === 'choc' || id === 'tea');
-            drinkMeshes.shot.visible = (id === 'jager');
+            drinkMeshes.mug.visible = true;
+            drinkMeshes.shot.visible = false;
             state.drink = { id, t: 0, applied: false };
         }
         function cancelDrink() {
@@ -8646,23 +8640,14 @@ const chairlift4Chairs = [];
             if (!d) return 0;
             d.t += dt;
             let k = 0, done = false;
-            if (d.id === 'jager') {
-                const t = d.t;
-                k = t < 0.55 ? sm01b(t / 0.55) : (t < 0.95 ? 1 : (t < 1.45 ? 1 - sm01b((t - 0.95) / 0.5) : 0));
-                if (!d.applied && t > 0.8) {
-                    d.applied = true;
-                    state.alcohol += 0.45;
-                    showToast('Jägermeister', state.alcohol > 0.9 ? 'Postava stráca rovnováhu.' : 'Postava si odpila.');
-                }
-if (t > 1.6) done = true;
-            } else {
+            {
                 const L = 3.2, lt = d.t % L;
                 k = lt < 0.6 ? sm01b(lt / 0.6) : (lt < 1.7 ? 1 : (lt < 2.3 ? 1 - sm01b((lt - 1.7) / 0.6) : 0));
                 if (d.t >= L * 3) done = true;
             }
             if (done) {
                 if (d.id === 'choc') { state.warm = 120; showToast('Horúca čokoláda', 'Si zahriaty. Nech chutí!'); }
-                else if (d.id === 'tea') { state.warm = 90; showToast('Čaj s medom', 'Príjemne to hreje.'); }
+                else if (d.id === 'tea' || d.id === 'apple') { state.warm = 90; showToast(d.id === 'tea' ? 'Čaj s medom' : 'Jablkový nápoj', 'Príjemne to hreje.'); }
                 cancelDrink();
                 return 0;
             }
@@ -8672,7 +8657,7 @@ if (t > 1.6) done = true;
             if (k <= 0) return;
             playerModel.rightArm.rotation.x = -0.58 + (-2.0 + 0.58) * k;
             playerModel.rightArm.rotation.z = -0.15 * k;
-            playerModel.hipPivot.rotation.x -= 0.1 * k * (state.drink && state.drink.id === 'jager' ? 1.4 : 0.6);
+            playerModel.hipPivot.rotation.x -= 0.06 * k;
         }
 
         // ----- objednávanie -----
@@ -8690,12 +8675,9 @@ if (t > 1.6) done = true;
         const BAR_LINES = ['Nech chutí!', 'Tu máš, nech sa páči.', 'Pozor, je horúce!', 'Na zdravie!'];
         function orderDrink(id) {
             closeOrder();
-            if (id === 'jager' && state.alcohol > 1.5) {
-                showToast('Barmanka', 'Dosť na dnes! Daj si radšej čokoládu.');
-                return;
-            }
+            if (!['choc', 'apple', 'tea'].includes(id)) return;
             if (state.drink) cancelDrink();
-            const names = { choc: 'Horúca čokoláda', jager: 'Jägermeister', tea: 'Čaj s medom' };
+            const names = { choc: 'Horúca čokoláda', apple: 'Jablkový nápoj', tea: 'Čaj s medom' };
             showToast('Objednané', names[id]);
             // najbližšia barmanka sa otočí k zákazníkom a podá
             const now = performance.now() * 0.001;
@@ -8723,7 +8705,7 @@ if (t > 1.6) done = true;
             state.vx = 0; state.vz = 0;
             state.seat = { phase: 'in', t: 0, idx, w, from: { x: state.x, y: state.y, z: state.z, heading: state.heading }, stand: null };
             document.getElementById('hud-mode-text').textContent = 'SEDÍŠ V BARE';
-            showToast('Sadáš si', IS_TOUCH ? 'Objednaj si z tlačidiel dole' : 'E – vstať • 1 čokoláda • 2 Jägermeister • 3 čaj');
+            showToast('Sadáš si', IS_TOUCH ? 'Objednaj si z tlačidiel dole' : 'E – vstať • 1 čokoláda • 2 Jablkový nápoj • 3 čaj');
         }
         function standUp() {
             const st = state.seat;
@@ -8877,7 +8859,7 @@ if (t > 1.6) done = true;
             if (state.barAction) {
                 const order = state.barAction.type === 'order';
                 document.getElementById('bar-prompt-title').textContent = order ? 'Après Ski Fly • pult' : 'Voľné miesto';
-                document.getElementById('bar-prompt-sub').textContent = order ? 'Horúca čokoláda, Jägermeister, čaj' : 'Sadni si a objednaj';
+                document.getElementById('bar-prompt-sub').textContent = order ? 'Horúca čokoláda, Jablkový nápoj, čaj' : 'Sadni si a objednaj';
                 document.getElementById('btn-bar-action').textContent = (IS_TOUCH ? '' : 'E – ') + (order ? 'OBJEDNAŤ' : 'SADNÚŤ SI');
                 el.classList.remove('hidden');
             } else if (!inside && !nearBar) {
@@ -8900,22 +8882,20 @@ if (t > 1.6) done = true;
         document.getElementById('btn-bar-action').addEventListener('click', doBarAction);
         document.querySelectorAll('#bar-order [data-drink]').forEach(b => b.addEventListener('click', () => orderDrink(b.dataset.drink)));
 
-        // alkohol a teplo vyprchajú, stav v ľavom paneli + rozmazanie obrazu
+        // teplo vyprchá, stav v ľavom paneli
         let barStatusT = 0;
         function updateBarStatus(dt) {
-            if (state.alcohol > 0) state.alcohol = Math.max(0, state.alcohol - dt * 0.012);
+
             if (state.warm > 0) state.warm = Math.max(0, state.warm - dt);
             barStatusT -= dt;
             if (barStatusT > 0) return;
             barStatusT = 0.25;
             const el = document.getElementById('bar-status');
             const parts = [];
-            if (state.alcohol > 0.02) parts.push('🥃 ' + state.alcohol.toFixed(1) + ' ‰');
+
             if (state.warm > 0) parts.push('🍫 Zahriaty');
             if (parts.length) { el.textContent = parts.join('  •  '); el.classList.remove('hidden'); } else { el.classList.add('hidden'); }
-            const blur = Math.min(1, state.alcohol / 1.6) * 2.2;
-            const bs = blur > 0.15 ? 'blur(' + blur.toFixed(1) + 'px)' : '';
-            if (canvas.style.filter !== bs) canvas.style.filter = bs;
+
         }
 
         // =========================================================================
