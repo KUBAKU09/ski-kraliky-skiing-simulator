@@ -811,16 +811,17 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
 
                 <div id="panel-multiplayer" class="card-panel menu-anim w-full max-w-md p-6 sm:p-7" style="display:none;">
                     <div class="text-2xl font-black text-white mb-2">Multiplayer</div>
-                    <p class="text-sm text-slate-300 mb-4">Súkromná jazda pre 1–4 hráčov. Bez účtu, iba s kódom miestnosti. Kód zdieľaj len s kamarátmi.</p>
+                    <p class="text-sm text-slate-300 mb-4">Jazda pre 1–4 hráčov. Bez účtu, s 5-miestnym kódom. Hostiteľ potvrdí pripojenie kamaráta.</p>
                     <div class="flex flex-col gap-3">
                         <button id="mp-create" class="menu-btn primary"><span>Vytvoriť miestnosť</span></button>
                         <label class="text-xs text-slate-300 font-semibold" for="mp-code">Kód miestnosti</label>
-                        <div class="flex gap-2"><input id="mp-code" maxlength="10" inputmode="text" autocomplete="off" spellcheck="false" placeholder="napr. 5KX9TD7P2N" class="min-w-0 flex-1 bg-slate-900 rounded-lg border border-slate-500 text-white font-mono p-3 uppercase" /><button id="mp-copy" class="start-card" type="button" disabled>Kopírovať</button></div>
+                        <div class="flex gap-2"><input id="mp-code" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="off" spellcheck="false" placeholder="12345" class="min-w-0 flex-1 bg-slate-900 rounded-lg border border-slate-500 text-white font-mono p-3 uppercase" /><button id="mp-copy" class="start-card" type="button" disabled>Kopírovať</button></div>
                         <button id="mp-join" class="menu-btn"><span>Pripojiť sa</span></button>
                         <div id="mp-status" role="status" aria-live="polite" class="text-sm text-sky-200">Nie si pripojený.</div>
+                        <div id="mp-approval" class="rounded-xl border border-sky-500/40 p-3 flex flex-col gap-2" style="display:none"><div id="mp-approval-text" class="text-sm font-bold text-white">Kamarát sa chce pripojiť</div><div class="flex gap-2"><button id="mp-accept" class="start-card flex-1">Prijať</button><button id="mp-reject" class="start-card flex-1">Odmietnuť</button></div></div>
                         <button id="mp-play" class="menu-btn primary" style="display:none"><span>Hrať spolu</span></button>
                         <button id="mp-leave" class="menu-btn" style="display:none"><span>Odpojiť sa</span></button>
-                        <p class="text-xs text-slate-400">Beta: potrebné internetové pripojenie. Hráči si posielajú iba polohy a herný čas cez priame spojenie. Fungovanie závisí od siete a dostupnosti bezplatnej signalizačnej služby.</p>
+                        <p class="text-xs text-slate-400">Beta: hráči zdieľajú iba herné polohy a čas. Viac sietí funguje cez TURN relay, dostupnosť bezplatnej služby však nie je zaručená.</p>
                     </div>
                 </div>
 
@@ -11028,8 +11029,8 @@ resortCreateMachine(0xeab308,getSlope2X,-315,210,-6);
 
 
 /* Private four-player skiing rooms. PeerJS is loaded only on explicit request. */
-const mp={role:'',remoteMode:null,remoteSky:null,localMinute:null,code:'',peer:null,id:'',connections:new Map(),positions:new Map(),avatars:new Map(),ready:false,serial:0,lastSend:0,stamp:0,timer:null,script:null};
-const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v2-';
+const mp={role:'',remoteMode:null,remoteSky:null,localMinute:null,code:'',peer:null,id:'',connections:new Map(),accepted:new Set(),pending:new Map(),positions:new Map(),avatars:new Map(),ready:false,serial:0,lastSend:0,stamp:0,timer:null,script:null,stage:'',networkTimer:null};
+const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v3-';
 const mpEl=id=>document.getElementById(id);
 function mpStatus(message){
  if(message!==undefined)mpEl('mp-status').textContent=message;
@@ -11040,24 +11041,49 @@ function mpStatus(message){
  mpEl('mp-play').style.display=mp.ready?'':'none';
  const hud=mpEl('resort-mp-hud');
  hud.style.display=mp.ready?'':'none';
- if(mp.ready)hud.textContent='ONLINE • '+(mp.role==='host'?1+mpOpenConnections().length:1+mp.positions.size)+' / '+MP_LIMIT+' hráči';
+ if(mp.ready)hud.textContent='ONLINE • '+(mp.role==='host'?1+mpOpenConnections().length:1+mp.positions.size)+' / '+MP_LIMIT+' hráči'+(mp.pending.size?' • žiadosť o vstup':'');
+ mpEl('mp-approval').style.display=mp.role==='host'&&mp.pending.size?'':'none';
+ mpEl('mp-approval-text').textContent='Kamarát sa chce pripojiť'+(mp.pending.size>1?' • čaká '+mp.pending.size:'');
 }
-function mpOpenConnections(){return Array.from(mp.connections.values()).filter(c=>c.open)}
+function mpOpenConnections(){return Array.from(mp.connections.values()).filter(c=>c.open&&(mp.role!=='host'||mp.accepted.has(c.peer)))}
+function mpApprove(allow){
+ if(mp.role!=='host')return;
+ const [id,c]=mp.pending.entries().next().value||[];if(!c)return;
+ mp.pending.delete(id);
+ if(allow&&c.open&&mp.accepted.size<MP_LIMIT-1){
+  mp.accepted.add(id);mpSend(c,{v:2,type:'accepted'});mpSend(c,mpPacket());
+  mpStatus('Kamarát pripojený • '+(1+mpOpenConnections().length)+' / '+MP_LIMIT+' hráči');
+ }else{
+  mpSend(c,{v:2,type:'rejected'});setTimeout(()=>{try{c.close()}catch(e){}},250);mpStatus('Žiadosť odmietnutá.');
+ }
+}
 function mpLoadLibrary(){
  if(typeof window.Peer==='function')return Promise.resolve();
  if(mp.script)return mp.script;
- mp.script=new Promise((resolve,reject)=>{
-  const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';tag.async=true;
-  const timer=setTimeout(()=>{tag.remove();reject(new Error('timeout'))},12000);
+ const urls=['peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+ const attempt=url=>new Promise((resolve,reject)=>{
+  const tag=document.createElement('script');tag.src=url;tag.async=true;
+  const timer=setTimeout(()=>{tag.remove();reject(new Error('timeout'))},9000);
   tag.onload=()=>{clearTimeout(timer);typeof window.Peer==='function'?resolve():reject(new Error('library unavailable'))};
   tag.onerror=()=>{clearTimeout(timer);tag.remove();reject(new Error('library download failed'))};
   document.head.appendChild(tag);
- }).catch(e=>{mp.script=null;throw e});
+ });
+ mp.script=(async()=>{for(const url of urls){try{await attempt(url);return}catch(e){}}throw new Error('library unavailable')})().catch(e=>{mp.script=null;throw e});
  return mp.script;
 }
 function mpCode(){
- const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint8Array(10);
- crypto.getRandomValues(a);return Array.from(a,x=>chars[x%chars.length]).join('');
+ const a=new Uint32Array(1);crypto.getRandomValues(a);return String(10000+a[0]%90000);
+}
+function mpOptions(){
+ const base=window.peerjs?.util?.defaultConfig||{iceServers:[{urls:'stun:stun.l.google.com:19302'}],sdpSemantics:'unified-plan'};
+ const iceServers=[];
+ for(const ice of base.iceServers||[]){
+   const urls=Array.isArray(ice.urls)?ice.urls:[ice.urls];
+   iceServers.push(Object.assign({},ice,{urls}));
+   const tcp=urls.filter(u=>typeof u==='string'&&u.startsWith('turn:')&&!u.includes('?')).map(u=>u+'?transport=tcp');
+   if(tcp.length)iceServers.push(Object.assign({},ice,{urls:tcp}));
+ }
+ return {host:'0.peerjs.com',port:443,path:'/',secure:true,pingInterval:4000,config:{...base,iceServers,iceTransportPolicy:'all'}};
 }
 function mpRemoveAvatar(id){
  const a=mp.avatars.get(id);if(!a)return;
@@ -11065,15 +11091,15 @@ function mpRemoveAvatar(id){
  // Geometry from outfit() is shared with NPCs; dispose only per-avatar parts.
  for(const g of a.ownedGeos)g.dispose();
 }
-function mpStop(message='Nie si pripojený.'){
- ++mp.serial;clearTimeout(mp.timer);mp.timer=null;const old=mp.peer;
+function mpStop(message='Nie si pripojený.',keepCode=false){
+ const prevCode=mp.code;++mp.serial;clearTimeout(mp.timer);mp.timer=null;clearInterval(mp.networkTimer);mp.networkTimer=null;const old=mp.peer;
  const wasGuest=mp.role==='guest';if(wasGuest&&Number.isFinite(mp.localMinute))resortOps.minute=mp.localMinute;
  mp.role='';mp.remoteMode=null;mp.remoteSky=null;mp.localMinute=null;mp.code='';mp.id='';mp.peer=null;mp.ready=false;
  if(wasGuest){resortOps.phase='';applyResortSky();resortHud();resortMachines(0);}
  for(const c of mp.connections.values())try{c.close()}catch(e){}
- mp.connections.clear();mp.positions.clear();for(const id of [...mp.avatars.keys()])mpRemoveAvatar(id);
+ mp.connections.clear();mp.accepted.clear();mp.pending.clear();mp.positions.clear();mp.stage='';for(const id of [...mp.avatars.keys()])mpRemoveAvatar(id);
  if(old)try{old.destroy()}catch(e){}
- mpEl('mp-code').value='';mpStatus(message);
+ mpEl('mp-code').value=keepCode?prevCode:'';mpStatus(message);
 }
 function mpSend(c,data){if(c?.open)try{c.send(data)}catch(e){}}
 function mpValidate(p){
@@ -11094,13 +11120,15 @@ function mpPacket(){
   const entry=mp.positions.get(c.peer);
   if(entry&&performance.now()-entry.at<3500)items.push([c.peer,entry.p]);
  }
- return {v:1,type:'world',mode:resortMode(),sky:resortSky(),minute:resortOps.minute,players:items,count:1+mpOpenConnections().length};
+ return {v:2,type:'world',mode:resortMode(),sky:resortSky(),minute:resortOps.minute,players:items,count:1+mpOpenConnections().length};
 }
 function mpReceive(c,msg){
- if(!mp.role || !msg || typeof msg!=='object'||msg.v!==1)return;
- if(mp.role==='host'&&msg.type==='pose'){
+ if(!mp.role || !msg || typeof msg!=='object'||msg.v!==2)return;
+ if(mp.role==='host'&&mp.accepted.has(c.peer)&&msg.type==='pose'){
   const p=mpValidate(msg.p);if(p)mp.positions.set(c.peer,{p,at:performance.now()});else mp.positions.delete(c.peer);
- }else if(mp.role==='guest'&&msg.type==='world'){
+ }else if(mp.role==='guest'&&msg.type==='accepted'){
+  clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mp.stage='online';mp.stamp=performance.now();mpStatus('Pripojené • miestnosť '+mp.code);
+ }else if(mp.role==='guest'&&mp.ready&&msg.type==='world'){
   if(['classic','realistic'].includes(msg.mode))mp.remoteMode=msg.mode;
   if(['day','sunset','night'].includes(msg.sky))mp.remoteSky=msg.sky;
   if(Number.isFinite(msg.minute)&&msg.minute>=0&&msg.minute<1440)resortSeek(msg.minute,true);
@@ -11112,57 +11140,71 @@ function mpReceive(c,msg){
   }
   mp.positions=next;mp.stamp=performance.now();
   if(Number.isInteger(msg.count)&&msg.count>=1&&msg.count<=MP_LIMIT)mpEl('resort-mp-hud').textContent='ONLINE • '+msg.count+' / '+MP_LIMIT+' hráči';
- }else if(mp.role==='guest'&&msg.type==='full')mpStop('Miestnosť je plná. Skús inú.');
+ }else if(mp.role==='guest'&&msg.type==='full')mpStop('Miestnosť je plná. Skús inú.',true);
+ else if(mp.role==='guest'&&msg.type==='rejected')mpStop('Hostiteľ odmietol pripojenie.',true);
 }
 function mpBind(c,serial){
- if(mp.role==='host'&&mp.connections.size>=MP_LIMIT-1){c.on('open',()=>{mpSend(c,{v:1,type:'full'});setTimeout(()=>c.close(),150)});return}
+ if(mp.role==='host'&&mp.connections.size>=MP_LIMIT-1){c.on('open',()=>{mpSend(c,{v:2,type:'full'});setTimeout(()=>c.close(),250)});return}
  mp.connections.set(c.peer,c);
  c.on('open',()=>{
   if(serial!==mp.serial){c.close();return}
-  clearTimeout(mp.timer);mp.timer=null;
-  mp.ready=true;mp.stamp=performance.now();
-  mpStatus(mp.role==='host'?'Miestnosť '+mp.code+' • '+(1+mpOpenConnections().length)+' / '+MP_LIMIT:'Pripojené • miestnosť '+mp.code);
-  if(mp.role==='host')mpSend(c,mpPacket());
+  if(mp.role==='host'){
+   mp.pending.set(c.peer,c);mpStatus('Kamarát čaká na potvrdenie vstupu.');showToast('Multiplayer','Potvrď kamaráta v menu Multiplayer');
+   setTimeout(()=>{if(serial===mp.serial&&mp.pending.has(c.peer)){mp.pending.delete(c.peer);try{c.close()}catch(e){}mpStatus('Žiadosť vypršala.')}},90000);
+  }else{
+   clearTimeout(mp.timer);mp.stage='approval';mpStatus('Spojenie vytvorené • čakám na potvrdenie hostiteľa.');
+   mp.timer=setTimeout(()=>{if(serial===mp.serial&&!mp.ready)mpStop('Hostiteľ nepotvrdil vstup. Skús znova.',true)},90000);
+  }
  });
  c.on('data',msg=>{if(serial===mp.serial&&c.open)mpReceive(c,msg)});
  c.on('close',()=>{
   if(serial!==mp.serial||!mp.role)return;
-  mp.connections.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);
-  if(mp.role==='guest')mpStop('Hostiteľ ukončil spojenie alebo vypadla sieť.');
+  mp.connections.delete(c.peer);mp.accepted.delete(c.peer);mp.pending.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);
+  if(mp.role==='guest')mpStop('Spojenie sa ukončilo. Skús rovnaký kód znova.',true);
   else mpStatus('Miestnosť '+mp.code+' • '+(1+mpOpenConnections().length)+' / '+MP_LIMIT);
  });
  c.on('error',()=>{
   if(serial!==mp.serial)return;
-  if(mp.role==='guest')mpStop('Spojenie sa nepodarilo. Skús správny kód alebo inú sieť.');
-  else {mp.connections.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);try{c.close()}catch(e){}mpStatus('Jeden hráč sa odpojil.')}
+  if(mp.role==='guest')mpStop('Priame spojenie ani relay sa nepodarili. Skontroluj sieť a skús znova.',true);
+  else {mp.connections.delete(c.peer);mp.accepted.delete(c.peer);mp.pending.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);try{c.close()}catch(e){}mpStatus('Jeden hráč sa odpojil.')}
  });
 }
-async function mpStart(role){
+async function mpStart(role,attempt=0){
  if(mp.role)return;
- let code=role==='host'?mpCode():mpEl('mp-code').value.trim().toUpperCase();
- if(!/^[A-Z2-9]{10}$/.test(code)){mpStatus('Zadaj platný 10-znakový kód.');return}
- if(!window.RTCPeerConnection){mpStatus('Tento prehliadač nepodporuje priame spojenie.');return}
- const serial=++mp.serial;if(role==='guest')mp.localMinute=resortOps.minute;mp.role=role;mp.code=code;mpEl('mp-code').value=code;mpStatus('Pripájam k bezplatnej signalizačnej službe…');
+ let code=role==='host'?mpCode():mpEl('mp-code').value.trim();
+ if(!/^[0-9]{5}$/.test(code)){mpStatus('Zadaj 5-miestny číselný kód.');return}
+ if(!window.RTCPeerConnection){mpStatus('Tento prehliadač nepodporuje WebRTC. Otvor hru v Chrome alebo Safari.');return}
+ const serial=++mp.serial;if(role==='guest')mp.localMinute=resortOps.minute;mp.role=role;mp.code=code;mp.stage='library';mpEl('mp-code').value=code;mpStatus('Načítavam multiplayer…');
  try{
   await mpLoadLibrary();if(serial!==mp.serial)return;
-  const peer=role==='host'?new window.Peer(MP_PREFIX+code):new window.Peer();
+  mp.stage='signaling';mpStatus('Registrujem '+(role==='host'?'miestnosť '+code:'spojenie')+' na serveri…');
+  const guestId='skk-guest-'+Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join('-');
+  const peer=new window.Peer(role==='host'?MP_PREFIX+code:guestId,mpOptions());
   mp.peer=peer;
-  mp.timer=setTimeout(()=>{if(serial===mp.serial&&!mp.ready)mpStop('Pripojenie vypršalo. Skontroluj kód, internet alebo skús znova.')},18000);
+  mp.timer=setTimeout(()=>{if(serial===mp.serial&&!mp.ready)mpStop('Server neodpovedá. Skontroluj internet a skús vytvoriť miestnosť znova.',role==='guest')},30000);
   peer.on('open',id=>{
    if(serial!==mp.serial)return;
    mp.id=id;
    if(role==='host'){
-    clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mpStatus('Miestnosť '+code+' • 1 / '+MP_LIMIT+' hráči. Pošli kód kamarátom.');
-   }else mpBind(peer.connect(MP_PREFIX+code,{reliable:false}),serial);
+    clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mp.stage='online';mpStatus('Miestnosť '+code+' • pošli kód kamarátovi a potvrď vstup.');
+   }else{
+    clearTimeout(mp.timer);mp.stage='connecting';mpStatus('Miestnosť hľadám • spájam zariadenia cez internet…');
+    mp.timer=setTimeout(()=>{if(serial===mp.serial&&!mp.ready)mpStop('Spojenie medzi sieťami nevzniklo. Skontroluj kód, hostiteľa a sieť.',true)},45000);
+    mpBind(peer.connect(MP_PREFIX+code,{reliable:true,serialization:'json'}),serial);
+   }
+   if(!mp.networkTimer)mp.networkTimer=setInterval(mpNetworkTick,125);
   });
   peer.on('connection',c=>{if(serial===mp.serial&&role==='host')mpBind(c,serial);else c.close()});
   peer.on('error',err=>{
    if(serial!==mp.serial)return;
-   if(!mp.ready || err.type==='unavailable-id')mpStop(err.type==='peer-unavailable'?'Miestnosť sa nenašla. Hostiteľ musí byť online.':'Nepodarilo sa pripojiť k multiplayeru. Skús znova.');
-   else mpStatus('Sieťové upozornenie. Ak spojenie nefunguje, odpoj sa a pripoj znova.');
+   if(role==='host'&&err.type==='unavailable-id'&&attempt<2){mpStop();mpStart('host',attempt+1);return}
+   if(!mp.ready){
+    let msg=err.type==='peer-unavailable'?'Miestnosť sa nenašla. Hostiteľ musí byť online a mať novú verziu hry.':err.type==='unavailable-id'?'Kód je obsadený. Vytvor novú miestnosť.':err.type==='network'||err.type==='socket-error'||err.type==='server-error'?'Signalizačný server sa nedá pripojiť. Skús inú sieť alebo otvor hru v Chrome.':'Multiplayer sa nepodarilo spustiť • '+(err.type||'chyba spojenia');
+    mpStop(msg,role==='guest');
+   }else mpStatus('Sieťové upozornenie. Pokúšam sa udržať spojenie.');
   });
-  peer.on('disconnected',()=>{if(serial===mp.serial&&mp.ready){try{peer.reconnect()}catch(e){}}});
- }catch(e){if(serial===mp.serial)mpStop('Multiplayer sa nenačítal. Skontroluj internet a skús znova.')}
+  peer.on('disconnected',()=>{if(serial===mp.serial&&mp.ready){mpStatus('Server sa odpojil • obnovujem spojenie…');try{peer.reconnect()}catch(e){}}});
+ }catch(e){if(serial===mp.serial)mpStop('Multiplayer sa nenačítal. Obnov stránku a skús znova.',role==='guest')}
 }
 function mpMakeAvatar(id,p){
  const palette=[0x16a34a,0x0ea5e9,0xf97316,0xa855f7];
@@ -11175,19 +11217,21 @@ function mpMakeAvatar(id,p){
  scene.add(model.root);
  const a={p:model,skis,board,ownedGeos};mp.avatars.set(id,a);return a;
 }
+function mpNetworkTick(){
+ if(!mp.ready)return;
+ const now=performance.now();
+ if(mp.role==='host'){
+  for(const [id,p] of mp.positions)if(now-p.at>10000)mp.positions.delete(id);
+  const packet=mpPacket();for(const c of mpOpenConnections())mpSend(c,packet);
+ }else{
+  const c=mpOpenConnections()[0];mpSend(c,{v:2,type:'pose',p:mpLocal()});
+  if(now-mp.stamp>30000&&mp.stage!=='slow'){mp.stage='slow';mpStatus('Hostiteľ neodpovedá • spojenie zatiaľ ponechávam otvorené.')}
+  else if(now-mp.stamp<5000&&mp.stage==='slow'){mp.stage='online';mpStatus('Spojenie obnovené • miestnosť '+mp.code);}
+ }
+}
 function mpFrame(dt){
  if(!mp.ready)return;
  const now=performance.now();
- if(now-mp.lastSend>125){
-  mp.lastSend=now;
-  if(mp.role==='host'){
-   for(const [id,p] of mp.positions)if(now-p.at>3500)mp.positions.delete(id);
-   const packet=mpPacket();for(const c of mpOpenConnections())mpSend(c,packet);
-  }else{
-   const c=mpOpenConnections()[0];mpSend(c,{v:1,type:'pose',p:mpLocal()});
-   if(now-mp.stamp>8000){mpStop('Hostiteľ neodpovedá. Pripoj sa znova.');return}
-  }
- }
  for(const [id,a] of mp.avatars)if(!mp.positions.has(id)||now-mp.positions.get(id).at>3500)mpRemoveAvatar(id);
  for(const [id,entry] of mp.positions){
   const pos=entry.p,a=mp.avatars.get(id)||mpMakeAvatar(id,pos),root=a.p.root;
@@ -11203,6 +11247,10 @@ function mpFrame(dt){
 mpEl('mp-create').addEventListener('click',()=>mpStart('host'));
 mpEl('mp-join').addEventListener('click',()=>mpStart('guest'));
 mpEl('mp-leave').addEventListener('click',()=>mpStop());
+mpEl('mp-accept').addEventListener('click',()=>mpApprove(true));
+mpEl('mp-reject').addEventListener('click',()=>mpApprove(false));
+mpEl('mp-code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});
+mpEl('mp-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();mpStart('guest')}});
 mpEl('mp-copy').addEventListener('click',async()=>{
  if(!mp.code)return;
  try{await navigator.clipboard.writeText(mp.code);mpStatus('Kód skopírovaný: '+mp.code)}
