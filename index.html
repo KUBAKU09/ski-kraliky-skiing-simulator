@@ -6523,7 +6523,7 @@ const chairlift4Chairs = [];
         }
         const playerModel = createPlayerModel();
         playerModel.mats.veh = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.3 });
-        (function buildVehicles() {
+        function buildVehicles(playerModel) {
             const dark = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.45, metalness: 0.6 });
             const wood = new THREE.MeshStandardMaterial({ color: 0x9a6a2a, roughness: 0.8 });
             const B = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; return o; };
@@ -6561,7 +6561,8 @@ const chairlift4Chairs = [];
             sh.visible = false;
             playerModel.root.add(sh);
             playerModel.shovelGroup = sh;
-        })();
+        }
+        buildVehicles(playerModel);
 
         // Twin Carved Ski / Snowboard Groove Ribbon Trails in Snow
         const MAX_TRAIL_PTS = 180;
@@ -6882,7 +6883,8 @@ const chairlift4Chairs = [];
             updateRiderEquipmentVisuals();
         }
 
-        function updateRiderEquipmentVisuals() {
+        function updateRiderEquipmentVisuals(){setRiderVisuals(playerModel,state)}
+        function setRiderVisuals(playerModel,state) {
             const isWalk = state.activity === 'walking';
             const isBoard = state.riderStyle === 'snowboard';
             const isSled = state.riderStyle === 'sled', isBob = state.riderStyle === 'bob', isShovel = state.riderStyle === 'shovel', isVeh = isSled || isBob || isShovel;
@@ -10066,15 +10068,16 @@ const chairlift4Chairs = [];
         const JACKET_LOCK = { black: 1, white: 1, mint: 1, gold: 1 };
         const GEAR_COLORS = { gold: 0xfbbf24, neon: 0x39ff14, ice: 0x7dd3fc, galaxy: 0x5b21b6, chrome: 0xe2e8f0, red: 0xef4444, cyan: 0x06b6d4, black: 0x111827, white: 0xf1f5f9, lime: 0x84cc16, orange: 0xf97316, pink: 0xec4899, purple: 0x8b5cf6 };
         const GEAR_NAMES = { gold: 'Zlatá', neon: 'Neónová', ice: 'Ľadová', galaxy: 'Galaxia', chrome: 'Chróm', red: 'Červená', cyan: 'Tyrkysová', black: 'Čierna', white: 'Biela', lime: 'Limetková', orange: 'Oranžová', pink: 'Ružová', purple: 'Fialová' };
-        function applyCharacter() {
+        function applyCharacter(){paintRider(playerModel,settings,freestyleActive())}
+        function paintRider(playerModel,settings,free) {
             const f = settings.gender === 'f';
             const gc = GEAR_COLORS[settings.gear] || GEAR_COLORS[settings.style === 'snowboard' ? 'cyan' : 'red'];
             playerModel.mats.ski.color.setHex(gc);
             playerModel.mats.board.color.setHex(gc);
             playerModel.mats.veh.color.setHex(gc);
-            playerModel.skiTails.forEach(m => { m.visible = freestyleActive() && settings.style === 'skier'; });
-            playerModel.skisGroup.scale.set(1, 1, freestyleActive() && settings.style === 'skier' ? 0.8 : 1);
-            playerModel.boardGroup.scale.set(1, 1, freestyleActive() && settings.style === 'snowboard' ? 0.85 : 1);
+            playerModel.skiTails.forEach(m => { m.visible = free && settings.style === 'skier'; });
+            playerModel.skisGroup.scale.set(1, 1, free && settings.style === 'skier' ? 0.8 : 1);
+            playerModel.boardGroup.scale.set(1, 1, free && settings.style === 'snowboard' ? 0.85 : 1);
             const col = CHAR_COLORS[settings.jacket] || CHAR_COLORS.sky;
             const M = playerModel.mats;
             M.jacket.color.setHex(col);
@@ -11093,7 +11096,7 @@ function mpRemoveAvatar(id){
  const a=mp.avatars.get(id);if(!a)return;
  scene.remove(a.p.root);mp.avatars.delete(id);a.tag.material.map.dispose();a.tag.material.dispose();
  // Geometry from outfit() is shared with NPCs; dispose only per-avatar parts.
- for(const g of a.ownedGeos)g.dispose();
+ for(const g of a.ownedGeos)g.dispose();for(const m of a.materials)m.dispose();
 }
 function mpStop(message='Nie si pripojený.',keepCode=false){
  const prevCode=mp.code;++mp.serial;clearTimeout(mp.timer);mp.timer=null;clearInterval(mp.networkTimer);mp.networkTimer=null;const old=mp.peer;
@@ -11101,21 +11104,30 @@ function mpStop(message='Nie si pripojený.',keepCode=false){
  mp.role='';mp.remoteMode=null;mp.remoteSky=null;mp.localMinute=null;mp.code='';mp.id='';mp.peer=null;mp.ready=false;
  if(wasGuest){resortOps.phase='';applyResortSky();resortHud();resortMachines(0);}
  for(const c of mp.connections.values())try{c.close()}catch(e){}
- mp.connections.clear();mp.accepted.clear();mp.pending.clear();mp.positions.clear();mp.stage='';for(const id of [...mp.avatars.keys()])mpRemoveAvatar(id);
+ mp.lastCount=0;mp.connections.clear();mp.accepted.clear();mp.pending.clear();mp.positions.clear();mp.stage='';for(const id of [...mp.avatars.keys()])mpRemoveAvatar(id);
  if(old)try{old.destroy()}catch(e){}
  mpEl('mp-code').value=keepCode?prevCode:'';mpStatus(message);
 }
-function mpSend(c,data){if(c?.open)try{c.send(data)}catch(e){}}
+function mpSend(c,data){if(c?.open)try{if((data.type==='world'||data.type==='pose')&&c.dataChannel?.bufferedAmount>8192)return;c.send(data)}catch(e){}}
 function mpValidate(p){
  if(!p||typeof p!=='object')return null;
  const {x,y,z,h,gear}=p;
  if(![x,y,z,h].every(Number.isFinite)||Math.abs(x)>600||Math.abs(z)>650||y< -30||y>500||Math.abs(h)>50)return null;
- return {x,y,z,h,nick:mpNick(p.nick),gear:gear==='board'?'board':gear==='walk'?'walk':'skis',tuck:p.tuck===true};
+ return {x,y,z,h,nick:mpNick(p.nick),gear:['board','walk','sled','bob','shovel'].includes(gear)?gear:'skis',tuck:p.tuck===true,
+ jacket:typeof p.jacket==='string'&&Object.prototype.hasOwnProperty.call(CHAR_COLORS,p.jacket)?p.jacket:'sky',
+ color:typeof p.color==='string'&&Object.prototype.hasOwnProperty.call(GEAR_COLORS,p.color)?p.color:gear==='board'?'cyan':'red',
+ female:p.female===true,free:p.free===true,chair:p.chair===true,
+ ts:Number.isFinite(p.ts)&&p.ts>=0&&p.ts<1e12?p.ts:0,
+ q:Array.isArray(p.q)&&p.q.length===4&&p.q.every(v=>Number.isFinite(v)&&Math.abs(v)<=1.01)&&Math.hypot(...p.q)>.9?p.q:null,
+ pose:Array.isArray(p.pose)&&p.pose.length===8&&p.pose.every(v=>Number.isFinite(v)&&Math.abs(v)<10)?p.pose:null};
 }
+const mpVec=new THREE.Vector3(),mpQuat=new THREE.Quaternion(),mpRot=new THREE.Quaternion();
 function mpLocal(){
  if(!menu.started||menu.open||ARENA.on||TUT.on||photo.on||barInside())return null;
- const p=playerModel.root.getWorldPosition(new THREE.Vector3());
- return mpValidate({nick:nickField.value,x:p.x,y:p.y,z:p.z,h:wrapPI(state.heading),gear:state.activity==='walking'?'walk':state.riderStyle==='snowboard'?'board':'skis',tuck:state.tuck>.6});
+ const m=playerModel,p=m.root.getWorldPosition(mpVec),round=v=>Math.round(v*1000)/1000;
+ return mpValidate({ts:Math.round(performance.now()),q:m.root.getWorldQuaternion(mpQuat).toArray().map(round),
+ pose:[m.hipPivot.position.y,m.hipPivot.rotation.x,m.leftLeg.rotation.x,m.rightLeg.rotation.x,m.leftKnee.rotation.x,m.rightKnee.rotation.x,m.leftArm.rotation.x,m.rightArm.rotation.x].map(round),
+ jacket:settings.jacket,color:settings.gear,female:settings.gender==='f',free:freestyleActive(),chair:state.activeLift==='chair4',nick:nickField.value,x:p.x,y:p.y,z:p.z,h:wrapPI(state.heading),gear:state.activity==='walking'?'walk':state.riderStyle==='snowboard'?'board':state.riderStyle,tuck:state.tuck>.6});
 }
 function mpPacket(){
  const local=mpLocal(),items=[];
@@ -11129,7 +11141,7 @@ function mpPacket(){
 function mpReceive(c,msg){
  if(!mp.role || !msg || typeof msg!=='object'||msg.v!==2)return;
  if(mp.role==='host'&&mp.accepted.has(c.peer)&&msg.type==='pose'){
-  const p=mpValidate(msg.p);if(p)mp.positions.set(c.peer,{p,at:performance.now()});else mp.positions.delete(c.peer);
+  const p=mpValidate(msg.p);if(p)mp.positions.set(c.peer,mpSample(c.peer,p));else mp.positions.delete(c.peer);
  }else if(mp.role==='guest'&&msg.type==='accepted'){
   clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mp.stage='online';mp.stamp=performance.now();mpStatus('Pripojené • miestnosť '+mp.code);
  }else if(mp.role==='guest'&&mp.ready&&msg.type==='world'){
@@ -11140,10 +11152,10 @@ function mpReceive(c,msg){
   const next=new Map();
   for(const entry of msg.players){
    if(!Array.isArray(entry)||typeof entry[0]!=='string'||entry[0].length>100||entry[0]===mp.id)continue;
-   const p=mpValidate(entry[1]);if(p)next.set(entry[0],{p,at:performance.now()});
+   const p=mpValidate(entry[1]);if(p)next.set(entry[0],mpSample(entry[0],p));
   }
   mp.positions=next;mp.stamp=performance.now();
-  if(Number.isInteger(msg.count)&&msg.count>=1&&msg.count<=MP_LIMIT)mpEl('resort-mp-hud').textContent='ONLINE • '+msg.count+' / '+MP_LIMIT+' hráči';
+  if(Number.isInteger(msg.count)&&msg.count>=1&&msg.count<=MP_LIMIT&&mp.lastCount!==msg.count){mp.lastCount=msg.count;mpEl('resort-mp-hud').textContent='ONLINE • '+msg.count+' / '+MP_LIMIT+' hráči';}
  }else if(mp.role==='guest'&&msg.type==='full')mpStop('Miestnosť je plná. Skús inú.',true);
  else if(mp.role==='guest'&&msg.type==='rejected')mpStop('Hostiteľ odmietol pripojenie.',true);
 }
@@ -11198,7 +11210,7 @@ async function mpStart(role,attempt=0){
     mp.timer=setTimeout(()=>{if(serial===mp.serial&&!mp.ready)mpStop('Spojenie medzi sieťami nevzniklo. Skontroluj kód, hostiteľa a sieť.',true)},45000);
     mpBind(peer.connect(MP_PREFIX+code,{reliable:true,serialization:'json'}),serial);
    }
-   if(!mp.networkTimer)mp.networkTimer=setInterval(mpNetworkTick,125);
+   if(!mp.networkTimer)mp.networkTimer=setInterval(mpNetworkTick,50);
   });
   peer.on('connection',c=>{if(serial===mp.serial&&role==='host')mpBind(c,serial);else c.close()});
   peer.on('error',err=>{
@@ -11224,16 +11236,34 @@ function mpNameTag(nick){
  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,fog:false}));
  tag.position.y=2.28;tag.userData.aspect=canvas.width/60;return tag;
 }
+function mpSample(id,p){
+ const now=performance.now(),old=mp.positions.get(id),ts=p.ts||now;
+ if(old&&old.p.ts&&p.ts===old.p.ts)return old;
+ const gap=old?ts-old.ts:0;
+ const reset=!old||gap<=0||gap>450||now-old.at>500||Math.hypot(p.x-old.p.x,p.y-old.p.y,p.z-old.p.z)>Math.max(8,gap*.09);
+ const e=reset?{frames:[],offset:now-ts}:old;
+ e.offset=Math.min(now-ts,e.offset+.35);
+ e.p=p;e.ts=ts;e.at=now;
+ const rot=new THREE.Quaternion();
+ if(p.q)rot.fromArray(p.q).normalize();else rot.setFromAxisAngle(THREE.Object3D.DEFAULT_UP||new THREE.Vector3(0,1,0),p.h);
+ e.frames.push({ts,p,rot});if(e.frames.length>12)e.frames.shift();return e;
+}
+function mpDress(a,p){
+ const m=a.p,style=p.gear==='board'?'snowboard':['sled','bob','shovel'].includes(p.gear)?p.gear:'skier';
+ const key=[p.gear,p.chair,p.color,p.jacket,p.free,p.female].join('/');
+ if(a.key===key)return;a.key=key;
+ paintRider(m,{style,gear:p.color,jacket:p.jacket,gender:p.female?'f':'m'},p.free);
+ for(const g of [m.skisGroup,m.boardGroup]){g.position.set(0,0,0);g.rotation.set(0,0,0)}
+ setRiderVisuals(m,{activity:p.gear==='walk'?'walking':'skiing',riderStyle:style,activeLift:p.chair?'chair4':null});
+}
 function mpMakeAvatar(id,p){
- const palette=[0x16a34a,0x0ea5e9,0xf97316,0xa855f7];
- const index=Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0)%palette.length;
- const model=makePerson({shirt:palette[index],pants:0x172554,hat:0x1e293b});
- const skis=addSkisTo(model,palette[index]),board=addBoardTo(model,palette[index]);
- const ownedGeos=new Set();model.root.traverse(o=>{if(o.geometry)ownedGeos.add(o.geometry)});
- outfit(model,false);
- model.root.rotation.order='YXZ';model.root.position.set(p.x,p.y,p.z);model.root.rotation.y=p.h;
- scene.add(model.root);
- const tag=mpNameTag(p.nick);model.root.add(tag);const a={p:model,skis,board,ownedGeos,tag};mp.avatars.set(id,a);return a;
+ const model=createPlayerModel(),ownedGeos=new Set(),materials=new Set();
+ model.mats.veh=new THREE.MeshStandardMaterial({roughness:.35,metalness:.3});buildVehicles(model);
+ model.root.traverse(o=>{if(o.geometry)ownedGeos.add(o.geometry);if(o.material)materials.add(o.material);if(PERF_TOUCH)o.castShadow=false});
+ outfit(model,true);
+ if(!PERF_TOUCH){skiKit(model);model.root.traverse(o=>{if(o.geometry?.type==='CylinderGeometry'&&o.geometry.parameters.radiusTop===1&&o.geometry.parameters.height===1)ownedGeos.add(o.geometry)})}
+ const tag=mpNameTag(p.nick);model.root.add(tag);
+ const a={p:model,ownedGeos,materials,tag};mp.avatars.set(id,a);return a;
 }
 function mpNetworkTick(){
  if(!mp.ready)return;
@@ -11254,16 +11284,26 @@ function mpFrame(dt){
  for(const [id,entry] of mp.positions){
   if(now-entry.at>3500)continue;
   const pos=entry.p,a=mp.avatars.get(id)||mpMakeAvatar(id,pos),root=a.p.root;
-  if(Math.hypot(root.position.x-pos.x,root.position.y-pos.y,root.position.z-pos.z)>35)root.position.set(pos.x,pos.y,pos.z);
-  else {const k=1-Math.exp(-dt*12);root.position.x+=(pos.x-root.position.x)*k;root.position.y+=(pos.y-root.position.y)*k;root.position.z+=(pos.z-root.position.z)*k}
-  root.rotation.y+=wrapPI(pos.h-root.rotation.y)*(1-Math.exp(-dt*13));
-  a.skis.visible=pos.gear==='skis';a.board.visible=pos.gear==='board';
-  a.p.hipPivot.rotation.x=pos.tuck?.47:pos.gear==='walk'?0:.16;
-  a.p.leftKnee.rotation.x=a.p.rightKnee.rotation.x=pos.tuck?.58:pos.gear==='walk'?.05:.28;
+  const frames=entry.frames,t=now-entry.offset-110;
+  while(frames.length>2&&frames[1].ts<=t)frames.shift();
+  const first=frames[0],last=frames[1]||first,A=first.p,B=last.p;
+  const span=last.ts-first.ts,u=span>0?Math.max(0,Math.min(1+Math.min(.8,48/span),(t-first.ts)/span)):0;
+  const mix=Math.min(1,u);
+  root.position.set(A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u,A.z+(B.z-A.z)*u);
+  root.quaternion.copy(first.rot).slerp(last.rot,mix);
+  mpDress(a,mix<.5?A:B);
+  const m=a.p;
+  if(A.pose&&B.pose){
+   const v=n=>A.pose[n]+(B.pose[n]-A.pose[n])*mix;
+   m.hipPivot.position.y=v(0);m.hipPivot.rotation.x=v(1);
+   m.leftLeg.rotation.x=v(2);m.rightLeg.rotation.x=v(3);m.leftKnee.rotation.x=v(4);m.rightKnee.rotation.x=v(5);
+   m.leftArm.rotation.x=v(6);m.rightArm.rotation.x=v(7);
+  }
+  a.tag.position.set(0,2.28,0).applyQuaternion(mpRot.copy(root.quaternion).invert());
   const dist=camera.position.distanceTo(root.position);
   const height=Math.min(3,Math.max(.31,dist*.052));
   a.tag.scale.set(height*a.tag.userData.aspect,height,1);a.tag.visible=dist<100;
-  root.visible=!ARENA.on&&!TUT.on&&!barInside();
+  root.visible=!ARENA.on&&!TUT.on&&!barInside()&&(!PERF_TOUCH||dist<220);
  }
 }
 mpEl('mp-create').addEventListener('click',()=>mpStart('host'));
