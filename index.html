@@ -833,8 +833,12 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
                         <div class="seg" data-setting="sound"><button data-val="on">Zapnutý</button><button data-val="off">Vypnutý</button></div>
                     </div>
                     <div class="setting-row">
-                        <div><div class="setting-label">Herný čas • preskočiť na</div><div class="setting-sub">3 sekundy = 1 herná minúta</div></div>
-                        <div class="seg" data-setting="time"><button data-val="day">09:00</button><button data-val="sunset">16:00</button><button data-val="night">17:30</button></div>
+                        <div><div class="setting-label">Režim strediska</div><div class="setting-sub" id="resort-mode-desc">Voľná jazda, všetky lanovky otvorené</div></div>
+                        <div class="seg" data-setting="resortMode"><button data-val="classic">Klasický</button><button data-val="realistic">Realistický</button></div>
+                    </div>
+                    <div class="setting-row">
+                        <div><div class="setting-label" id="resort-time-label">Denná doba</div><div class="setting-sub" id="resort-time-desc">Čas sa nemení automaticky</div></div>
+                        <div class="seg" data-setting="time"><button data-val="day">Deň</button><button data-val="sunset">Západ</button><button data-val="night">Večer</button></div>
                     </div>
                     <div class="setting-row">
                         <div><div class="setting-label">Pohľad</div></div>
@@ -6802,7 +6806,7 @@ const chairlift4Chairs = [];
             timeOfDay: 'day'
         };
 
-        const resortOps = { minute: 540, phase: '', hudKey: '', groomT: 0, machines: [] };
+        const resortOps = { minute: 540, phase: '', hudKey: '', uiMode: '', groomT: 0, machines: [] };
         const keys = {
             forward: false,
             backward: false,
@@ -10012,7 +10016,7 @@ if (t > 1.6) done = true;
         // 9. HLAVNÉ MENU, NAČÍTAVANIE, PAUZA A NASTAVENIA
         // =========================================================================
         const menu = { open: false, mode: 'main', panel: null, startKey: 'top1', started: false, shot: 0, shotT: 0, fading: false, fadeOn: false, tipTimer: 0, tipIdx: 0 };
-        const settings = { sound: 'on', time: 'day', style: 'skier', view: 'third', quality: 'medium', shadows: economy?'off':'on', mouse: 'lock', fpsPc: '60', resPc: 'auto', dust: 'on', sens: 'mid', invertY: 'off', recenter: 'off', gender: 'm', jacket: 'sky', voices: 'on', barMusic: 'mine', fps: modest?'30':'60', res: 'auto', autoRes: 'on', light: 'full', aa: 'off' };
+        const settings = { sound: 'on', time: 'day', resortMode: 'classic', style: 'skier', view: 'third', quality: 'medium', shadows: economy?'off':'on', mouse: 'lock', fpsPc: '60', resPc: 'auto', dust: 'on', sens: 'mid', invertY: 'off', recenter: 'off', gender: 'm', jacket: 'sky', voices: 'on', barMusic: 'mine', fps: modest?'30':'60', res: 'auto', autoRes: 'on', light: 'full', aa: 'off' };
         try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* bez uloženia */ }
         settings.barMusic = 'synth';   // v bare hrá Dance set (bez prepínača)
         if (IS_TOUCH) {
@@ -10213,6 +10217,8 @@ if (t > 1.6) done = true;
                 const k = seg.dataset.setting;
                 if (!k) return;
                 let cur = settings[k];
+                if (k === 'resortMode') cur = resortMode();
+                if (k === 'time') cur = resortSky();
                 if (k === 'sound') cur = menu.started ? (audioEngine.enabled ? 'on' : 'off') : settings.sound;
                 seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.val === cur));
             });
@@ -10532,11 +10538,15 @@ if (t > 1.6) done = true;
         document.querySelectorAll('#panel-settings .seg button').forEach(btn => btn.addEventListener('click', () => {
             const k = btn.parentElement.dataset.setting, v = btn.dataset.val;
             if (!k) return;
+            if (k === 'resortMode' || k === 'time') {
+                if (mp.role === 'guest') { showToast('Nastavuje hostiteľ','Spoločný režim a čas miestnosti'); settingsToUi(); return; }
+                if (k === 'resortMode') resortSwitchMode(v);
+                else resortSeek(({day:540,sunset:960,night:1050})[v] || 540);
+                settingsToUi(); menuBlip(740); return;
+            }
             settings[k] = v;
             saveSettings();
-            if (k === 'time') {
-                resortSeek(({day:540,sunset:960,night:1050})[v] || 540);
-            } else if (k === 'sound') {
+            if (k === 'sound') {
                 if (menu.started && (v === 'on') !== audioEngine.enabled) document.getElementById('btn-sound').click();
             } else if (k === 'mouse' || k === 'sens' || k === 'invertY' || k === 'recenter') {
                 if (k === 'mouse' && v === 'drag' && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
@@ -10902,23 +10912,53 @@ function resortPhase(m) {
 function resortPhaseLabel(p){return ({day:'Denná prevádzka',groom:'Úprava svahov',evening:'Večerné lyžovanie',closed:'Zatvorené'})[p]}
 function resortClockText(m){m=Math.floor(m)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function resortPractice(){return ARENA.on || TUT.on}
+function resortMode(){return mp.role==='guest'&&mp.remoteMode?mp.remoteMode:(settings.resortMode==='realistic'?'realistic':'classic')}
 function resortLiftOpen(key) {
- if (resortPractice()) return true;
+ if (resortMode()==='classic'||resortPractice()) return true;
  const p=resortPhase(resortOps.minute);
  return p==='day'||(p==='evening'&&key==='chair4');
 }
 function resortNpcOpen(n){return resortLiftOpen(n.fn===getSlope1X?'chair4':'other')}
-function resortSnowActive(){const p=resortPhase(resortOps.minute);return !resortPractice() && (p==='groom'||p==='closed')}
-function resortSky(){const m=resortOps.minute;return m>=510&&m<960?'day':m>=960&&m<1050?'sunset':'night'}
+function resortSnowActive(){const p=resortPhase(resortOps.minute);return resortMode()==='classic'||(!resortPractice() && (p==='groom'||p==='closed'))}
+function resortSky(){
+ if(resortMode()==='classic'){
+   const v=mp.role==='guest'&&mp.remoteSky?mp.remoteSky:settings.time;
+   return ['day','sunset','night'].includes(v)?v:'day';
+ }
+ const m=resortOps.minute;return m>=510&&m<960?'day':m>=960&&m<1050?'sunset':'night';
+}
 function applyResortSky(force=false){const mode=resortSky();if(force||state.timeOfDay!==mode)setTimeOfDay(mode)}
+function resortSwitchMode(mode){
+ if(mp.role==='guest'||!['classic','realistic'].includes(mode))return;
+ if(settings.resortMode===mode)return;
+ settings.resortMode=mode;saveSettings();resortOps.phase='';resortOps.hudKey='';
+ if(state.boarding&&!resortLiftOpen(state.boarding.key))cancelBoarding();
+ applyResortSky();resortHud();resortMachines(0);
+ showToast(mode==='realistic'?'Realistický režim':'Klasický režim',mode==='realistic'?'Herný čas a automatická prevádzka':'Statická denná doba, všetky lanovky otvorené');
+}
 function resortSeek(m, remote=false){
  if(!remote && mp.role==='guest') {showToast('Čas nastavuje hostiteľ','Spoločný čas miestnosti');return}
  if(!Number.isFinite(m))return;
- resortOps.minute=((m%1440)+1440)%1440;
+ if(remote||resortMode()==='realistic')resortOps.minute=((m%1440)+1440)%1440;
+ else {settings.time=m<960?'day':m<1050?'sunset':'night';saveSettings()}
  applyResortSky();resortHud();
- if(!remote){settings.time=resortSky();saveSettings();settingsToUi();}
+ if(!remote)settingsToUi();
 }
 function resortHud(){
+ const mode=resortMode(),real=mode==='realistic';
+ if(resortOps.uiMode!==mode){
+   resortOps.uiMode=mode;resortOps.hudKey='';
+   document.getElementById('resort-clock').style.display=real?'':'none';
+   document.getElementById('resort-mode-desc').textContent=real?'Automatická prevádzka, úprava svahov a zasnežovanie':'Voľná jazda, všetky lanovky otvorené';
+   document.getElementById('resort-time-label').textContent=real?'Herný čas • preskočiť na':'Denná doba';
+   document.getElementById('resort-time-desc').textContent=real?'3 sekundy = 1 herná minúta':'Čas sa nemení automaticky';
+   for(const [key,classic,dynamic] of [['day','Deň','09:00'],['sunset','Západ','16:00'],['night','Večer','17:30']]){
+     const label=real?dynamic:classic;
+     document.getElementById('btn-time-'+key).textContent=label;
+     document.querySelector('#panel-settings [data-setting="time"] [data-val="'+key+'"]').textContent=label;
+   }
+ }
+ if(!real)return;
  const p=resortPhase(resortOps.minute),t=resortClockText(resortOps.minute),s=resortPractice()?'Tréning • voľná prevádzka':resortPhaseLabel(p);
  const key=t+s;if(key===resortOps.hudKey)return;resortOps.hudKey=key;
  document.getElementById('resort-clock-time').textContent=t;
@@ -10927,13 +10967,14 @@ function resortHud(){
  document.getElementById('resort-clock-next').textContent=({day:'do 16:00',groom:'do 17:30 • ratrak + delá',evening:'do 20:30',closed:'otvorenie 09:00'})[p];
 }
 function resortFrame(dt){
- if(menu.started&&!resortPractice()&&(!menu.open||mp.role==='host')&&mp.role!=='guest'&&!photo.on)resortOps.minute=(resortOps.minute+dt/3)%1440;
+ const real=resortMode()==='realistic';
+ if(real&&menu.started&&!resortPractice()&&(!menu.open||mp.role==='host')&&mp.role!=='guest'&&!photo.on)resortOps.minute=(resortOps.minute+dt/3)%1440;
  applyResortSky();resortHud();
- const p=resortPhase(resortOps.minute);
+ const p=real?resortPhase(resortOps.minute):'classic';
  if(resortOps.phase!==p){
-   if(resortOps.phase && menu.started && !resortPractice()){
+   if(real&&resortOps.phase&&menu.started&&!resortPractice()){
      if(state.boarding&&!resortLiftOpen(state.boarding.key))cancelBoarding();
-     showToast(resortPhaseLabel(p),p==='groom'?'16:00 – 17:30 • ratrakovanie a zasnežovanie':p==='evening'?'Osvetlená hlavná zjazdovka • 4-sedačka':p==='closed'?'Lanovky mimo prevádzky':'Všetky lanovky v prevádzke');
+     showToast(resortPhaseLabel(p),p==='groom'?'16:00 – 17:30 • úprava hlavnej zjazdovky':p==='evening'?'Osvetlená hlavná zjazdovka • 4-sedačka':p==='closed'?'Lanovky mimo prevádzky':'Všetky lanovky v prevádzke');
    }
    resortOps.phase=p;
  }
@@ -10964,12 +11005,13 @@ function resortGroomAt(x,z){
 }
 function resortMachines(dt){
  if(!resortOps.machines.length)return;
- const m=resortOps.minute,p=resortPhase(m),groom=!resortPractice()&&(p==='groom'||m>=1230&&m<1320);
+ const m=resortOps.minute,p=resortPhase(m),beforeEvening=p==='groom',groom=resortMode()==='realistic'&&!resortPractice()&&(beforeEvening||m>=1230&&m<1320);
  const start=p==='groom'?960:1230;
  const t=Math.max(0,Math.min(1,(m-start)/90));
  for(const o of resortOps.machines){
-   o.root.visible=groom;
-   if(!groom)continue;
+   const work=groom&&(!beforeEvening||o.path===getSlope1X);
+   o.root.visible=work;
+   if(!work)continue;
    const up=t<.5,u=up?t*2:2-2*t, z=THREE.MathUtils.lerp(o.hi,o.lo,u);
    const shift=THREE.MathUtils.lerp(o.offset-3,o.offset+3,THREE.MathUtils.smoothstep(t,.48,.52));
    const x=o.path(z)+shift, z2=z+(up?-1:1)*1.5, x2=o.path(z2)+shift;
@@ -10986,8 +11028,8 @@ resortCreateMachine(0xeab308,getSlope2X,-315,210,-6);
 
 
 /* Private four-player skiing rooms. PeerJS is loaded only on explicit request. */
-const mp={role:'',code:'',peer:null,id:'',connections:new Map(),positions:new Map(),avatars:new Map(),ready:false,serial:0,lastSend:0,stamp:0,timer:null,script:null};
-const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v1-';
+const mp={role:'',remoteMode:null,remoteSky:null,localMinute:null,code:'',peer:null,id:'',connections:new Map(),positions:new Map(),avatars:new Map(),ready:false,serial:0,lastSend:0,stamp:0,timer:null,script:null};
+const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v2-';
 const mpEl=id=>document.getElementById(id);
 function mpStatus(message){
  if(message!==undefined)mpEl('mp-status').textContent=message;
@@ -11025,7 +11067,9 @@ function mpRemoveAvatar(id){
 }
 function mpStop(message='Nie si pripojený.'){
  ++mp.serial;clearTimeout(mp.timer);mp.timer=null;const old=mp.peer;
- mp.role='';mp.code='';mp.id='';mp.peer=null;mp.ready=false;
+ const wasGuest=mp.role==='guest';if(wasGuest&&Number.isFinite(mp.localMinute))resortOps.minute=mp.localMinute;
+ mp.role='';mp.remoteMode=null;mp.remoteSky=null;mp.localMinute=null;mp.code='';mp.id='';mp.peer=null;mp.ready=false;
+ if(wasGuest){resortOps.phase='';applyResortSky();resortHud();resortMachines(0);}
  for(const c of mp.connections.values())try{c.close()}catch(e){}
  mp.connections.clear();mp.positions.clear();for(const id of [...mp.avatars.keys()])mpRemoveAvatar(id);
  if(old)try{old.destroy()}catch(e){}
@@ -11050,13 +11094,15 @@ function mpPacket(){
   const entry=mp.positions.get(c.peer);
   if(entry&&performance.now()-entry.at<3500)items.push([c.peer,entry.p]);
  }
- return {v:1,type:'world',minute:resortOps.minute,players:items,count:1+mpOpenConnections().length};
+ return {v:1,type:'world',mode:resortMode(),sky:resortSky(),minute:resortOps.minute,players:items,count:1+mpOpenConnections().length};
 }
 function mpReceive(c,msg){
  if(!mp.role || !msg || typeof msg!=='object'||msg.v!==1)return;
  if(mp.role==='host'&&msg.type==='pose'){
   const p=mpValidate(msg.p);if(p)mp.positions.set(c.peer,{p,at:performance.now()});else mp.positions.delete(c.peer);
  }else if(mp.role==='guest'&&msg.type==='world'){
+  if(['classic','realistic'].includes(msg.mode))mp.remoteMode=msg.mode;
+  if(['day','sunset','night'].includes(msg.sky))mp.remoteSky=msg.sky;
   if(Number.isFinite(msg.minute)&&msg.minute>=0&&msg.minute<1440)resortSeek(msg.minute,true);
   if(!Array.isArray(msg.players)||msg.players.length>MP_LIMIT)return;
   const next=new Map();
@@ -11096,7 +11142,7 @@ async function mpStart(role){
  let code=role==='host'?mpCode():mpEl('mp-code').value.trim().toUpperCase();
  if(!/^[A-Z2-9]{10}$/.test(code)){mpStatus('Zadaj platný 10-znakový kód.');return}
  if(!window.RTCPeerConnection){mpStatus('Tento prehliadač nepodporuje priame spojenie.');return}
- const serial=++mp.serial;mp.role=role;mp.code=code;mpEl('mp-code').value=code;mpStatus('Pripájam k bezplatnej signalizačnej službe…');
+ const serial=++mp.serial;if(role==='guest')mp.localMinute=resortOps.minute;mp.role=role;mp.code=code;mpEl('mp-code').value=code;mpStatus('Pripájam k bezplatnej signalizačnej službe…');
  try{
   await mpLoadLibrary();if(serial!==mp.serial)return;
   const peer=role==='host'?new window.Peer(MP_PREFIX+code):new window.Peer();
@@ -11172,6 +11218,7 @@ window.addEventListener('pagehide',e=>{if(!e.persisted&&mp.role)mpStop()});
 window.onload = function () {
             spawnAt('top1');
             applySettings();
+            resortHud();
             lastFrameTime = performance.now();
             requestAnimationFrame(animate);
             runLoadingSequence(() => {
