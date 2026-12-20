@@ -11234,6 +11234,7 @@ function mpFrame(dt){
  const now=performance.now();
  for(const [id,a] of mp.avatars)if(!mp.positions.has(id)||now-mp.positions.get(id).at>3500)mpRemoveAvatar(id);
  for(const [id,entry] of mp.positions){
+  if(now-entry.at>3500)continue;
   const pos=entry.p,a=mp.avatars.get(id)||mpMakeAvatar(id,pos),root=a.p.root;
   if(Math.hypot(root.position.x-pos.x,root.position.y-pos.y,root.position.z-pos.z)>35)root.position.set(pos.x,pos.y,pos.z);
   else {const k=1-Math.exp(-dt*12);root.position.x+=(pos.x-root.position.x)*k;root.position.y+=(pos.y-root.position.y)*k;root.position.z+=(pos.z-root.position.z)*k}
