@@ -811,17 +811,28 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
 
                 <div id="panel-multiplayer" class="card-panel menu-anim w-full max-w-md p-6 sm:p-7" style="display:none;">
                     <div class="text-2xl font-black text-white mb-2">Multiplayer</div>
-                    <p class="text-sm text-slate-300 mb-4">Jazda pre 1–4 hráčov. Bez účtu, s 5-miestnym kódom. Hostiteľ potvrdí pripojenie kamaráta.</p>
+                    <style>
+#panel-multiplayer input{font-size:16px;background:#0b192c;border:1px solid #465d76;color:white;border-radius:12px;padding:11px 14px;min-width:0}
+#panel-multiplayer input:focus{outline:2px solid #38bdf8}
+#panel-multiplayer .menu-btn{justify-content:center}
+#mp-code{letter-spacing:.18em;text-align:center;font-weight:700;flex:1;width:0}
+#mp-status:empty{display:none}
+#mp-leave{background:transparent;border:0;color:#cbd5e1;padding:8px}
+#mp-divider{display:flex;align-items:center;gap:12px;font-size:12px;color:#a7bbce}
+#mp-divider:before,#mp-divider:after{content:'';height:1px;background:#ffffff25;flex:1}
+                    </style>
                     <div class="flex flex-col gap-3">
-                        <button id="mp-create" class="menu-btn primary"><span>Vytvoriť miestnosť</span></button>
-                        <label class="text-xs text-slate-300 font-semibold" for="mp-code">Kód miestnosti</label>
-                        <div class="flex gap-2"><input id="mp-code" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="off" spellcheck="false" placeholder="12345" class="min-w-0 flex-1 bg-slate-900 rounded-lg border border-slate-500 text-white font-mono p-3 uppercase" /><button id="mp-copy" class="start-card" type="button" disabled>Kopírovať</button></div>
-                        <button id="mp-join" class="menu-btn"><span>Pripojiť sa</span></button>
-                        <div id="mp-status" role="status" aria-live="polite" class="text-sm text-sky-200">Nie si pripojený.</div>
+                        <label for="mp-nick" class="text-sm text-slate-300">Prezývka</label>
+                        <input id="mp-nick" maxlength="16" placeholder="Hráč" autocomplete="off" spellcheck="false">
+                        <button id="mp-create" class="menu-btn primary">Vytvoriť miestnosť</button>
+                        <div id="mp-divider">alebo</div>
+                        <label for="mp-code" id="mp-code-label" class="text-sm text-slate-300">5-miestny kód od kamaráta</label>
+                        <div class="flex gap-2"><input id="mp-code" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="off" placeholder="12345"><button id="mp-copy" class="start-card" style="display:none">Kopírovať</button><button id="mp-join" class="start-card">Pripojiť sa</button></div>
+                        <div id="mp-status" role="status" aria-live="polite" class="text-sm text-sky-200"></div>
                         <div id="mp-approval" class="rounded-xl border border-sky-500/40 p-3 flex flex-col gap-2" style="display:none"><div id="mp-approval-text" class="text-sm font-bold text-white">Kamarát sa chce pripojiť</div><div class="flex gap-2"><button id="mp-accept" class="start-card flex-1">Prijať</button><button id="mp-reject" class="start-card flex-1">Odmietnuť</button></div></div>
                         <button id="mp-play" class="menu-btn primary" style="display:none"><span>Hrať spolu</span></button>
                         <button id="mp-leave" class="menu-btn" style="display:none"><span>Odpojiť sa</span></button>
-                        <p class="text-xs text-slate-400">Beta: hráči zdieľajú iba herné polohy a čas. Viac sietí funguje cez TURN relay, dostupnosť bezplatnej služby však nie je zaručená.</p>
+
                     </div>
                 </div>
 
@@ -11012,9 +11023,22 @@ resortCreateMachine(0xeab308,getSlope2X,-315,210,-6);
 const mp={role:'',remoteMode:null,remoteSky:null,localMinute:null,code:'',peer:null,id:'',connections:new Map(),accepted:new Set(),pending:new Map(),positions:new Map(),avatars:new Map(),ready:false,serial:0,lastSend:0,stamp:0,timer:null,script:null,stage:'',networkTimer:null};
 const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v3-';
 const mpEl=id=>document.getElementById(id);
+function mpNick(v){
+ return (typeof v==='string'?v.slice(0,64).normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().replace(/ +/g,' ').slice(0,16):'')||'Hráč';
+}
+const nickField=mpEl('mp-nick');
+try{nickField.value=localStorage.getItem('ski.mp.nick')||''}catch{}
+for(const field of [nickField,mpEl('mp-code')]){
+ for(const event of ['keydown','keyup'])field.addEventListener(event,e=>{if(e.key!=='Escape')e.stopPropagation();if(field===nickField&&e.key==='Enter')field.blur()});
+}
 function mpStatus(message){
+ if(message==='Nie si pripojený.')message='';
  if(message!==undefined)mpEl('mp-status').textContent=message;
  const active=!!mp.role;
+ nickField.readOnly=active;
+ for(const id of ['mp-create','mp-divider','mp-join'])mpEl(id).style.display=active?'none':'';
+ mpEl('mp-copy').style.display=mp.ready&&mp.role==='host'?'':'none';
+ mpEl('mp-code-label').textContent=active?'Kód miestnosti':'5-miestny kód od kamaráta';
  mpEl('mp-create').disabled=active;mpEl('mp-join').disabled=active;
  mpEl('mp-code').readOnly=active;mpEl('mp-copy').disabled=!mp.ready||mp.role!=='host';
  mpEl('mp-leave').style.display=active?'':'none';
@@ -11067,7 +11091,7 @@ function mpOptions(){
 }
 function mpRemoveAvatar(id){
  const a=mp.avatars.get(id);if(!a)return;
- scene.remove(a.p.root);mp.avatars.delete(id);
+ scene.remove(a.p.root);mp.avatars.delete(id);a.tag.material.map.dispose();a.tag.material.dispose();
  // Geometry from outfit() is shared with NPCs; dispose only per-avatar parts.
  for(const g of a.ownedGeos)g.dispose();
 }
@@ -11086,12 +11110,12 @@ function mpValidate(p){
  if(!p||typeof p!=='object')return null;
  const {x,y,z,h,gear}=p;
  if(![x,y,z,h].every(Number.isFinite)||Math.abs(x)>600||Math.abs(z)>650||y< -30||y>500||Math.abs(h)>50)return null;
- return {x,y,z,h,gear:gear==='board'?'board':gear==='walk'?'walk':'skis',tuck:p.tuck===true};
+ return {x,y,z,h,nick:mpNick(p.nick),gear:gear==='board'?'board':gear==='walk'?'walk':'skis',tuck:p.tuck===true};
 }
 function mpLocal(){
  if(!menu.started||menu.open||ARENA.on||TUT.on||photo.on||barInside())return null;
  const p=playerModel.root.getWorldPosition(new THREE.Vector3());
- return mpValidate({x:p.x,y:p.y,z:p.z,h:wrapPI(state.heading),gear:state.activity==='walking'?'walk':state.riderStyle==='snowboard'?'board':'skis',tuck:state.tuck>.6});
+ return mpValidate({nick:nickField.value,x:p.x,y:p.y,z:p.z,h:wrapPI(state.heading),gear:state.activity==='walking'?'walk':state.riderStyle==='snowboard'?'board':'skis',tuck:state.tuck>.6});
 }
 function mpPacket(){
  const local=mpLocal(),items=[];
@@ -11151,6 +11175,8 @@ function mpBind(c,serial){
 }
 async function mpStart(role,attempt=0){
  if(mp.role)return;
+ nickField.value=mpNick(nickField.value);
+ try{localStorage.setItem('ski.mp.nick',nickField.value)}catch{}
  let code=role==='host'?mpCode():mpEl('mp-code').value.trim();
  if(!/^[0-9]{5}$/.test(code)){mpStatus('Zadaj 5-miestny číselný kód.');return}
  if(!window.RTCPeerConnection){mpStatus('Tento prehliadač nepodporuje WebRTC. Otvor hru v Chrome alebo Safari.');return}
@@ -11166,7 +11192,7 @@ async function mpStart(role,attempt=0){
    if(serial!==mp.serial)return;
    mp.id=id;
    if(role==='host'){
-    clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mp.stage='online';mpStatus('Miestnosť '+code+' • pošli kód kamarátovi a potvrď vstup.');
+    clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mp.stage='online';mpStatus('Pošli kód kamarátovi a potvrď vstup.');
    }else{
     clearTimeout(mp.timer);mp.stage='connecting';mpStatus('Miestnosť hľadám • spájam zariadenia cez internet…');
     mp.timer=setTimeout(()=>{if(serial===mp.serial&&!mp.ready)mpStop('Spojenie medzi sieťami nevzniklo. Skontroluj kód, hostiteľa a sieť.',true)},45000);
@@ -11186,6 +11212,18 @@ async function mpStart(role,attempt=0){
   peer.on('disconnected',()=>{if(serial===mp.serial&&mp.ready){mpStatus('Server sa odpojil • obnovujem spojenie…');try{peer.reconnect()}catch(e){}}});
  }catch(e){if(serial===mp.serial)mpStop('Multiplayer sa nenačítal. Obnov stránku a skús znova.',role==='guest')}
 }
+function mpNameTag(nick){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const font='bold 34px Arial, sans-serif';ctx.font=font;
+ canvas.width=Math.ceil(ctx.measureText(nick).width)+44;canvas.height=60;
+ ctx.fillStyle='rgba(6,21,40,.92)';ctx.beginPath();
+ if(ctx.roundRect)ctx.roundRect(1,1,canvas.width-2,58,25);else ctx.rect(1,1,canvas.width-2,58);
+ ctx.fill();ctx.strokeStyle='#7dd3fc';ctx.lineWidth=2;ctx.stroke();
+ ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='white';ctx.fillText(nick,canvas.width/2,31);
+ const texture=new THREE.CanvasTexture(canvas);texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
+ const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,fog:false}));
+ tag.position.y=2.28;tag.userData.aspect=canvas.width/60;return tag;
+}
 function mpMakeAvatar(id,p){
  const palette=[0x16a34a,0x0ea5e9,0xf97316,0xa855f7];
  const index=Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0)%palette.length;
@@ -11195,7 +11233,7 @@ function mpMakeAvatar(id,p){
  outfit(model,false);
  model.root.rotation.order='YXZ';model.root.position.set(p.x,p.y,p.z);model.root.rotation.y=p.h;
  scene.add(model.root);
- const a={p:model,skis,board,ownedGeos};mp.avatars.set(id,a);return a;
+ const tag=mpNameTag(p.nick);model.root.add(tag);const a={p:model,skis,board,ownedGeos,tag};mp.avatars.set(id,a);return a;
 }
 function mpNetworkTick(){
  if(!mp.ready)return;
@@ -11222,6 +11260,9 @@ function mpFrame(dt){
   a.skis.visible=pos.gear==='skis';a.board.visible=pos.gear==='board';
   a.p.hipPivot.rotation.x=pos.tuck?.47:pos.gear==='walk'?0:.16;
   a.p.leftKnee.rotation.x=a.p.rightKnee.rotation.x=pos.tuck?.58:pos.gear==='walk'?.05:.28;
+  const dist=camera.position.distanceTo(root.position);
+  const height=Math.min(3,Math.max(.31,dist*.052));
+  a.tag.scale.set(height*a.tag.userData.aspect,height,1);a.tag.visible=dist<100;
   root.visible=!ARENA.on&&!TUT.on&&!barInside();
  }
 }
