@@ -355,7 +355,7 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
 </style></head>
 <body>
     <!-- 3D WebGL Canvas -->
-    <canvas id="game-canvas"></canvas><button hidden id="photoKey">P　 FOTO</button><div hidden id="photoGuide">WASD　pohyb　·　Q / E　výška　·　šípky　pohľad　·　H　skryť　·　P　späť</div>
+    <div id="mp-countdown" hidden><span id="mp-count-mode"></span><b id="mp-count-value"></b></div><canvas id="game-canvas"></canvas><button hidden id="photoKey">P　 FOTO</button><div hidden id="photoGuide">WASD　pohyb　·　Q / E　výška　·　šípky　pohľad　·　H　skryť　·　P　späť</div>
 
     <!-- TOP NAVIGATION BAR -->
     <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
@@ -816,13 +816,59 @@ body.flying>:not(#game-canvas):not(#photoGuide){display:none!important}
 #panel-multiplayer input:focus{outline:2px solid #38bdf8}
 #panel-multiplayer .menu-btn{justify-content:center}
 #mp-code{letter-spacing:.18em;text-align:center;font-weight:700;flex:1;width:0}
-#mp-status:empty{display:none}
+#panel-multiplayer .modePick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+#panel-multiplayer .modePick button{text-align:left;padding:13px;border:1px solid #446078;background:#172d45;position:relative;font-size:15px;line-height:1.45;color:#dfeafe}
+#panel-multiplayer .modePick svg{height:24px;width:29px;margin-bottom:9px;color:#74e4ff}
+#panel-multiplayer .modePick #mp-arena svg{color:#d4b8ff}
+#panel-multiplayer .modePick button[aria-pressed=true]{border-color:#6de0ff;background:linear-gradient(110deg,#124266,#12324f);color:#fff;box-shadow:inset 0 0 0 1px #6de0ff}
+#panel-multiplayer #mp-arena[aria-pressed=true]{background:linear-gradient(110deg,#49357b,#2d2656);border-color:#c5a5ff;box-shadow:inset 0 0 0 1px #c5a5ff}
+#panel-multiplayer .modePick button[aria-pressed=true]:after{content:"✓";position:absolute;top:11px;right:13px;font-size:16px}
+#panel-multiplayer .modePick button:enabled:hover{border-color:white}
+#panel-multiplayer .modePick small{display:block;color:#cad9e8;font-size:11px;font-weight:500}
+#panel-multiplayer .modePick button:disabled{cursor:default}
+#panel-multiplayer .modePick button:disabled[aria-pressed=false]{opacity:.56}
+#mp-countdown{position:fixed;z-index:57;inset:0;display:grid;place-content:center;text-align:center;pointer-events:auto;background:linear-gradient(#05182900,#05182938,#05182900);font:900 13px/1.1 system-ui;letter-spacing:2px;color:white;text-shadow:0 2px 12px #071221}
+#mp-countdown b{display:block;font:950 clamp(50px,10vh,96px)/1.1 system-ui;color:#f8fcff}
+#mp-status:empty,#mp-countdown[hidden]{display:none!important}
+#panel-multiplayer{max-height:85dvh;overflow-y:auto;touch-action:pan-y}
+#panel-multiplayer .modePick{margin:0}
+#panel-multiplayer .modePick button{border-radius:14px;font-weight:800;cursor:pointer}
+#panel-multiplayer .modePick svg{display:block}
+#mp-help,.mp-note{font:500 12px/1.35 system-ui;color:#bed3e9}
+#mp-count-mode{text-transform:uppercase}
+.mp-rank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-bottom:3px;font-size:13px;font-variant-numeric:tabular-nums}
+.mp-rank span{display:flex;justify-content:space-between;align-items:center;gap:7px;overflow-wrap:anywhere;max-width:145px}
+.mp-rank .mine{color:#69f4e0}.mp-rank b{color:#fff}
+body.mp-arena-active #score-badge{display:none!important}
+@media(max-width:1100px){
+ body:not(.is-touch).mp-arena-active #arena-hud{top:116px!important;left:auto!important;right:10px;transform:none!important}
+ body:not(.is-touch).mp-arena-active #toast-box{top:176px}
+}
+@media(max-width:640px){
+ #panel-multiplayer{padding:14px}
+ #panel-multiplayer .modePick button{font-size:13px;padding:8px}
+ #panel-multiplayer .modePick button[aria-pressed=true]:after{right:7px;top:7px}
+ #panel-multiplayer .modePick small{font-size:10px}
+ .mp-rank{font-size:11px;gap:2px 8px}.mp-note{font-size:10px}
+ body:not(.is-touch).mp-arena-active #minimap-box{transform-origin:bottom right;transform:scale(.48)}
+ body:not(.is-touch).mp-arena-active #quick-hud>div{flex-direction:column;align-items:start}
+ body:not(.is-touch).mp-arena-active #quick-hud button{font-size:10px;padding:6px}
+ body:not(.is-touch).mp-arena-active #speed-hud .gp-glass{min-width:76px}
+ body:not(.is-touch).mp-arena-active #photoKey{bottom:134px}
+}
+body.is-touch.mp-arena-active #arena-hud{width:max-content;max-width:82vw;bottom:calc(120px + env(safe-area-inset-bottom))!important}
+@media(orientation:portrait){body.is-touch.mp-arena-active #arena-hud{top:110px!important;bottom:auto!important}}
+
 #mp-leave{background:transparent;border:0;color:#cbd5e1;padding:8px}
 #mp-divider{display:flex;align-items:center;gap:12px;font-size:12px;color:#a7bbce}
 #mp-divider:before,#mp-divider:after{content:'';height:1px;background:#ffffff25;flex:1}
                     </style>
                     <div class="flex flex-col gap-3">
-                        <label for="mp-nick" class="text-sm text-slate-300">Prezývka</label>
+                        <div class="modePick" role="group" aria-label="Herný režim">
+<button id="mp-free" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M1 23 12 4l6 10 5-7 8 16Z"/><path d="m8 11 4 2 3-3M20 12l4 2 2-2"/></svg>Voľná jazda<small>Celé stredisko</small></button>
+<button id="mp-arena" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 32 26" fill="currentColor"><path d="m16 0 4 8.5 9.5 1.2-7 6.7 1.8 9.3-8.3-4.6-8.3 4.6 1.8-9.3-7-6.7L12 8.5Z"/></svg>Trick Arena<small>Triky a slalom</small></button>
+</div>
+<div id="mp-help"></div><label for="mp-nick" class="text-sm text-slate-300">Prezývka</label>
                         <input id="mp-nick" maxlength="16" placeholder="Hráč" autocomplete="off" spellcheck="false">
                         <button id="mp-create" class="menu-btn primary">Vytvoriť miestnosť</button>
                         <div id="mp-divider">alebo</div>
@@ -9526,10 +9572,10 @@ const chairlift4Chairs = [];
             let z = SL.zS + 18, gi = 0;
             while (z < SL.zF - 12) {
                 const xc = getSlope1X(z) + (gi % 2 ? 5.5 : -5.5) + (Math.random() - 0.5) * 3;
-                SL.gates.push({ z, xc, w: 5.5 });
+                const gate={z,xc,w:5.5,poles:[]}; SL.gates.push(gate);
                 [-1, 1].forEach(s => {
                     const x = xc + s * 2.75, y = getTerrainHeight(x, z);
-                    const p = new THREE.Mesh(poleGeo, mats[gi % 2]);
+                    const p = new THREE.Mesh(poleGeo, mats[gi % 2]);gate.poles.push(p);
                     p.position.set(x, y + 0.95, z);
                     arenaGroup.add(p);
                 });
@@ -9555,11 +9601,28 @@ const chairlift4Chairs = [];
             arch(SL.zS, 'ŠTART SLALOMU', '#16a34a');
             arch(SL.zF, 'CIEĽ', '#111827');
         })();
+        // Use a single shared slalom layout for paired runs. Keep the original randomized course for solo.
+        const soloGates=SL.gates.slice();
+        const duoGates=Array.from({length:8},(_,i)=>{
+            const z=SL.zS+18+i*22,xc=getSlope1X(z)+(i%2?5.5:-5.5);
+            return {z,xc,w:5.5,poles:soloGates[i].poles};
+        });
+        function setGateLayout(shared){
+            SL.gates=shared?duoGates:soloGates;
+            soloGates.forEach((g,i)=>g.poles.forEach((pole,j)=>{
+                const gate=SL.gates[i];
+                pole.visible=!!gate;
+                if(!gate)return;
+                const x=gate.xc+(j?2.75:-2.75);
+                pole.position.set(x,getTerrainHeight(x,gate.z)+.95,gate.z);
+            }));
+        }
         let arenaHud = null;
         function setArenaMode(on) {
             ARENA.on = on;
             arenaGroup.visible = on;
-            SL.running = false; SL.prevZ = null; SL.msg = '';
+            SL.running = false; SL.prevZ = null; SL.msg = ''; SL.hudT=0;
+            setGateLayout(on&&roomRun.mode==='arena');
             if (!arenaHud) {
                 arenaHud = document.createElement('div');
                 arenaHud.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(15,23,42,.85);color:#e2e8f0;border:1px solid rgba(167,139,250,.5);border-radius:12px;padding:6px 14px;font:700 12px sans-serif;text-align:center;pointer-events:none;display:none;';
@@ -9567,7 +9630,8 @@ const chairlift4Chairs = [];
             }
             arenaHud.id = 'arena-hud';
             arenaHud.style.display = on ? 'block' : 'none';
-            if (on) setTimeout(() => showToast('Trick Arena', (typeof IS_TOUCH !== 'undefined' && IS_TOUCH) ? 'Salto vzad: ▼ vo vzduchu • otočka: ◀ ▶' : 'Salto vzad: S vo vzduchu • otočka: A / D'), 1200);
+            arenaHud.innerHTML = on&&roomRun.mode==='arena'?renderRoomScores():'';
+            if (on&&!roomBusy()) setTimeout(() => showToast('Trick Arena', (typeof IS_TOUCH !== 'undefined' && IS_TOUCH) ? 'Salto vzad: ▼ vo vzduchu • otočka: ◀ ▶' : 'Salto vzad: S vo vzduchu • otočka: A / D'), 1200);
         }
         function updateArena(dt) {
             if (!ARENA.on) return;
@@ -9603,6 +9667,7 @@ const chairlift4Chairs = [];
             SL.hudT -= dt;
             if (SL.hudT <= 0 && arenaHud) {
                 SL.hudT = 0.15;
+                if(roomRun.mode==='arena'&&mp.ready){arenaHud.innerHTML=renderRoomScores();return}
                 const line = SL.running ? 'SLALOM ' + SL.t.toFixed(1) + ' s • brány ' + SL.pass + '/' + SL.gates.length + ' • vynechané ' + SL.miss : (SL.msg || 'Slalom: prejdi štartovou bránou na zjazdovke 1');
                 arenaHud.innerHTML = '<div style="color:#c4b5fd;letter-spacing:.2em;font-size:10px">TRICK ARENA &nbsp;•&nbsp; <span style="color:#fcd34d">💰 ' + progress.coins + ' b</span></div><div>' + line + '</div>'
                     + (state.comboT > 0 && state.combo > 1 ? '<div style="color:#fbbf24;font-size:13px">COMBO ×' + Math.min(2.5, 1 + 0.25 * (state.combo - 1)).toFixed(2) + ' <span style="opacity:.6">(' + state.comboT.toFixed(1) + ' s)</span></div>' : '');
@@ -10458,7 +10523,7 @@ const chairlift4Chairs = [];
         document.getElementById('tut-skip').addEventListener('click', (e) => { e.currentTarget.blur(); tutNext(); });
         document.getElementById('tut-quit').addEventListener('click', (e) => { e.currentTarget.blur(); tutStop(false); });
 
-        function startGame() {
+        function startGame(roomId=0) {
             if (menu.fading) return;
             menu.fading = true;
             requestMouseLock();
@@ -10466,9 +10531,19 @@ const chairlift4Chairs = [];
             if (settings.sound === 'on' && !audioEngine.enabled) document.getElementById('btn-sound').click();   // zvuk sa zapína z kliknutia
             setFade(true);
             setTimeout(() => {
+                state.score=state.crashes=state.combo=state.comboT=0;
                 setArenaMode(menu.gameMode === 'arena');
-                state.score = 0; state.crashes = 0;
                 spawnAt(menu.startKey);
+                if(roomId){
+                    state.checkpoint=null;
+                    state.x+=mp.role==='host'?-1.35:[0,1.35,-3.85,3.85][mp.startSlot];
+                    state.y=getTerrainHeight(state.x,state.z);
+                    state.tuck=state.spin=state.flip=state.groundVy=0;
+                    playerModel.root.position.set(state.x,state.y,state.z);
+                    playerModel.root.rotation.set(0,state.heading,0);
+                    mpEl('spawn-select').value=menu.startKey;
+                }
+
                 if (menu.tutorial) { menu.tutorial = false; tutStart(); } else if (TUT.on) tutStop(false);
                 applySettings();
                 updateScoreBadge();
@@ -10480,6 +10555,7 @@ const chairlift4Chairs = [];
                 camera.updateProjectionMatrix();
                 setFade(false);
                 menu.fading = false;
+                if(roomId){updateSimulation(.001);roomLoaded(roomId)}
             }, 540);
         }
 
@@ -10617,10 +10693,11 @@ const chairlift4Chairs = [];
             lastFrameTime = now;
 
             syncViewport();
-            resortFrame(dt);
+            updateRoomRun();resortFrame(dt);
             const tapJump = jumpQueued && !menu.open && !barUi.open;
             if (tapJump) { keys.jump = true; jumpQueued = false; }
             if(photo.on)fly(dt);
+            else if(roomBusy()&&!menu.open){updateCamera(dt)}
             else if (!(menu.open && menu.mode === 'pause')){impact*=Math.exp(-dt*8);updateSimulation(dt);winterTime.value+=dt;weather(dt)}
             document.getElementById('photoKey').hidden=menu.open||photo.on||barUi.open;
             if (tapJump && !holds.get(document.getElementById('touch-jump'))?.size) keys.jump = false;   // pri pauze je svet zmrazený
@@ -11024,7 +11101,7 @@ resortCreateMachine(0xeab308,getSlope2X,-315,210,-6);
 
 /* Private four-player skiing rooms. PeerJS is loaded only on explicit request. */
 const mp={role:'',remoteMode:null,remoteSky:null,localMinute:null,code:'',peer:null,id:'',connections:new Map(),accepted:new Set(),pending:new Map(),positions:new Map(),avatars:new Map(),ready:false,serial:0,lastSend:0,stamp:0,timer:null,script:null,stage:'',networkTimer:null};
-const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v3-';
+const MP_LIMIT=4,MP_PREFIX='ski-kraliky-room-v4-';
 const mpEl=id=>document.getElementById(id);
 function mpNick(v){
  return (typeof v==='string'?v.slice(0,64).normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().replace(/ +/g,' ').slice(0,16):'')||'Hráč';
@@ -11045,7 +11122,7 @@ function mpStatus(message){
  mpEl('mp-create').disabled=active;mpEl('mp-join').disabled=active;
  mpEl('mp-code').readOnly=active;mpEl('mp-copy').disabled=!mp.ready||mp.role!=='host';
  mpEl('mp-leave').style.display=active?'':'none';
- mpEl('mp-play').style.display=mp.ready?'':'none';
+ renderModePicker();
  const hud=mpEl('resort-mp-hud');
  hud.style.display=mp.ready?'':'none';
  if(mp.ready)hud.textContent='ONLINE • '+(mp.role==='host'?1+mpOpenConnections().length:1+mp.positions.size)+' / '+MP_LIMIT+' hráči'+(mp.pending.size?' • žiadosť o vstup':'');
@@ -11058,7 +11135,7 @@ function mpApprove(allow){
  const [id,c]=mp.pending.entries().next().value||[];if(!c)return;
  mp.pending.delete(id);
  if(allow&&c.open&&mp.accepted.size<MP_LIMIT-1){
-  mp.accepted.add(id);mpSend(c,{v:2,type:'accepted'});mpSend(c,mpPacket());
+  const used=mpOpenConnections().map(peer=>peer.startSlot);c.startSlot=[1,2,3].find(n=>!used.includes(n));mp.accepted.add(id);mpSend(c,{v:2,type:'accepted',slot:c.startSlot});mpSend(c,mpPacket());
   mpStatus('Kamarát pripojený • '+(1+mpOpenConnections().length)+' / '+MP_LIMIT+' hráči');
  }else{
   mpSend(c,{v:2,type:'rejected'});setTimeout(()=>{try{c.close()}catch(e){}},250);mpStatus('Žiadosť odmietnutá.');
@@ -11099,7 +11176,7 @@ function mpRemoveAvatar(id){
  for(const g of a.ownedGeos)g.dispose();for(const m of a.materials)m.dispose();
 }
 function mpStop(message='Nie si pripojený.',keepCode=false){
- const prevCode=mp.code;++mp.serial;clearTimeout(mp.timer);mp.timer=null;clearInterval(mp.networkTimer);mp.networkTimer=null;const old=mp.peer;
+ resetRoomRun();const prevCode=mp.code;++mp.serial;clearTimeout(mp.timer);mp.timer=null;clearInterval(mp.networkTimer);mp.networkTimer=null;const old=mp.peer;
  const wasGuest=mp.role==='guest';if(wasGuest&&Number.isFinite(mp.localMinute))resortOps.minute=mp.localMinute;
  mp.role='';mp.remoteMode=null;mp.remoteSky=null;mp.localMinute=null;mp.code='';mp.id='';mp.peer=null;mp.ready=false;
  if(wasGuest){resortOps.phase='';applyResortSky();resortHud();resortMachines(0);}
@@ -11123,7 +11200,7 @@ function mpValidate(p){
 }
 const mpVec=new THREE.Vector3(),mpQuat=new THREE.Quaternion(),mpRot=new THREE.Quaternion();
 function mpLocal(){
- if(!menu.started||menu.open||ARENA.on||TUT.on||photo.on||barInside())return null;
+ if(!menu.started||menu.open||TUT.on||photo.on||barInside())return null;
  const m=playerModel,p=m.root.getWorldPosition(mpVec),round=v=>Math.round(v*1000)/1000;
  return mpValidate({ts:Math.round(performance.now()),q:m.root.getWorldQuaternion(mpQuat).toArray().map(round),
  pose:[m.hipPivot.position.y,m.hipPivot.rotation.x,m.leftLeg.rotation.x,m.rightLeg.rotation.x,m.leftKnee.rotation.x,m.rightKnee.rotation.x,m.leftArm.rotation.x,m.rightArm.rotation.x].map(round),
@@ -11136,15 +11213,22 @@ function mpPacket(){
   const entry=mp.positions.get(c.peer);
   if(entry&&performance.now()-entry.at<3500)items.push([c.peer,entry.p]);
  }
- return {v:2,type:'world',mode:resortMode(),sky:resortSky(),minute:resortOps.minute,players:items,count:1+mpOpenConnections().length};
+ return {v:2,type:'world',...roomData(),mode:resortMode(),sky:resortSky(),minute:resortOps.minute,players:items,count:1+mpOpenConnections().length};
 }
 function mpReceive(c,msg){
  if(!mp.role || !msg || typeof msg!=='object'||msg.v!==2)return;
  if(mp.role==='host'&&mp.accepted.has(c.peer)&&msg.type==='pose'){
+  if(roomRun.id){
+   if(msg.round!==roomRun.id)return;
+   roomRun.guests.add(c.peer);
+   if(roomRun.mode==='arena')roomScore(c.peer,msg.nick,msg.points);
+  }
+
   const p=mpValidate(msg.p);if(p)mp.positions.set(c.peer,mpSample(c.peer,p));else mp.positions.delete(c.peer);
  }else if(mp.role==='guest'&&msg.type==='accepted'){
-  clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mp.stage='online';mp.stamp=performance.now();mpStatus('Pripojené • miestnosť '+mp.code);
+  clearTimeout(mp.timer);mp.timer=null;mp.ready=true;mp.stage='online';mp.startSlot=[1,2,3].includes(msg.slot)?msg.slot:1;mp.stamp=performance.now();mpStatus('Pripojené • miestnosť '+mp.code);
  }else if(mp.role==='guest'&&mp.ready&&msg.type==='world'){
+  receiveRun(msg);
   if(['classic','realistic'].includes(msg.mode))mp.remoteMode=msg.mode;
   if(['day','sunset','night'].includes(msg.sky))mp.remoteSky=msg.sky;
   if(Number.isFinite(msg.minute)&&msg.minute>=0&&msg.minute<1440)resortSeek(msg.minute,true);
@@ -11175,7 +11259,7 @@ function mpBind(c,serial){
  c.on('data',msg=>{if(serial===mp.serial&&c.open)mpReceive(c,msg)});
  c.on('close',()=>{
   if(serial!==mp.serial||!mp.role)return;
-  mp.connections.delete(c.peer);mp.accepted.delete(c.peer);mp.pending.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);
+  mp.connections.delete(c.peer);mp.accepted.delete(c.peer);mp.pending.delete(c.peer);mp.positions.delete(c.peer);mpRemoveAvatar(c.peer);roomRun.scores.delete(c.peer);roomRun.guests.delete(c.peer);
   if(mp.role==='guest')mpStop('Spojenie sa ukončilo. Skús rovnaký kód znova.',true);
   else mpStatus('Miestnosť '+mp.code+' • '+(1+mpOpenConnections().length)+' / '+MP_LIMIT);
  });
@@ -11272,7 +11356,7 @@ function mpNetworkTick(){
   for(const [id,p] of mp.positions)if(now-p.at>10000)mp.positions.delete(id);
   const packet=mpPacket();for(const c of mpOpenConnections())mpSend(c,packet);
  }else{
-  const c=mpOpenConnections()[0];mpSend(c,{v:2,type:'pose',p:mpLocal()});
+  const c=mpOpenConnections()[0];mpSend(c,{v:2,type:'pose',p:mpLocal(),round:roomRun.loaded,nick:mpNick(nickField.value),points:state.score});
   if(now-mp.stamp>30000&&mp.stage!=='slow'){mp.stage='slow';mpStatus('Hostiteľ neodpovedá • spojenie zatiaľ ponechávam otvorené.')}
   else if(now-mp.stamp<5000&&mp.stage==='slow'){mp.stage='online';mpStatus('Spojenie obnovené • miestnosť '+mp.code);}
  }
@@ -11303,7 +11387,7 @@ function mpFrame(dt){
   const dist=camera.position.distanceTo(root.position);
   const height=Math.min(3,Math.max(.31,dist*.052));
   a.tag.scale.set(height*a.tag.userData.aspect,height,1);a.tag.visible=dist<100;
-  root.visible=!ARENA.on&&!TUT.on&&!barInside()&&(!PERF_TOUCH||dist<220);
+  root.visible=!TUT.on&&!barInside()&&(!PERF_TOUCH||dist<220);
  }
 }
 mpEl('mp-create').addEventListener('click',()=>mpStart('host'));
@@ -11318,11 +11402,116 @@ mpEl('mp-copy').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(mp.code);mpStatus('Kód skopírovaný: '+mp.code)}
  catch(e){mpEl('mp-code').focus();mpEl('mp-code').select();mpStatus('Označený kód skopíruj ručne.')}
 });
+// Host owns the next mode and the round sequence. Clocks need not agree.
+const roomRun={choice:'free',id:0,mode:'',phase:'',loaded:0,guests:new Set(),scores:new Map(),deadline:0};
+const roomModeName=mode=>mode==='arena'?'Trick Arena':'Voľná jazda';
+const roomBusy=()=>roomRun.phase==='loading'||roomRun.phase==='countdown';
+function renderModePicker(){
+ const guest=mp.role==='guest', arena=roomRun.choice==='arena';
+ for(const [id,key] of [['mp-arena','arena'],['mp-free','free']]){
+  const btn=mpEl(id);
+  btn.setAttribute('aria-pressed',String(roomRun.choice===key));
+  btn.disabled=guest||roomBusy();
+ }
+ mpEl('mp-help').textContent=guest?'Režim vyberá hostiteľ. Jazda sa spustí automaticky.':
+   arena?'Spoločný štart, skoky a slalom. Skóre všetkých hráčov uvidíš počas jazdy.':'Lyžujte spolu v celom stredisku. Režim môžeš zmeniť aj po pripojení kamarátov.';
+ const btn=mpEl('mp-play');
+ btn.style.display=mp.ready&&!guest?'':'none';
+ btn.disabled=roomBusy();
+ btn.firstElementChild.textContent=(roomRun.id?'Nový štart · ':'Spustiť · ')+roomModeName(roomRun.choice);
+}
+function pickRoomMode(mode){
+ if(mp.role==='guest'||roomBusy())return;
+ roomRun.choice=mode;renderModePicker();
+}
+mpEl('mp-arena').onclick=()=>pickRoomMode('arena');
+mpEl('mp-free').onclick=()=>pickRoomMode('free');
+function resetRoomRun(){
+ Object.assign(roomRun,{id:0,phase:'',mode:'',loaded:0,deadline:0});
+ roomRun.guests.clear();roomRun.scores.clear();
+ mpEl('mp-countdown').hidden=true;SL.hudT=0;
+ document.body.classList.remove('mp-arena-active');
+}
+function beginRoomRun(id,mode){
+ if(!mp.ready||menu.fading||id<=roomRun.id)return;
+ if(photo.on)flipPhoto();
+ releaseInputs();
+ Object.assign(roomRun,{id,mode,choice:mode,loaded:0,phase:'loading',deadline:performance.now()+8000});
+ roomRun.guests.clear();roomRun.scores.clear();
+ for(const key of mp.avatars.keys())mpRemoveAvatar(key);
+ mp.positions.clear();
+ menu.gameMode=mode;menu.tutorial=false;
+ menu.startKey=mode==='arena'||resortLiftOpen('chair4')?'top1':'bot_chair4';
+ document.body.classList.toggle('mp-arena-active',mode==='arena');
+ renderModePicker();startGame(id);
+}
+function roomLoaded(id){
+ if(!mp.ready||id!==roomRun.id)return;
+ roomRun.loaded=id;
+ mpEl('mp-countdown').hidden=false;
+ mpEl('mp-count-mode').textContent=roomModeName(roomRun.mode);
+ mpEl('mp-count-value').textContent='…';
+}
+function roomCount(ms){
+ roomRun.phase='countdown';roomRun.deadline=performance.now()+ms;
+}
+function updateRoomRun(){
+ if(!roomRun.id||!mp.ready||roomRun.loaded!==roomRun.id)return;
+ const now=performance.now();
+ if(roomRun.phase==='loading'){
+  if(mp.role==='host'&&(mpOpenConnections().every(c=>roomRun.guests.has(c.peer))||now>=roomRun.deadline))roomCount(3000);
+  else if(mp.role==='guest'&&now>roomRun.deadline+10000){mpStop('Hostiteľ neodpovedá. Skús sa znovu pripojiť.',true);return}
+ }
+ if(roomRun.phase==='countdown'){
+  const left=roomRun.deadline-now;
+  const text=left>0?String(Math.min(3,Math.ceil(left/1000))):'ŠTART';
+  if(mpEl('mp-count-value').textContent!==text)mpEl('mp-count-value').textContent=text;
+  if(left<=0){roomRun.phase='riding';renderModePicker()}
+ }
+ if(roomRun.phase==='riding'&&now>roomRun.deadline+550)mpEl('mp-countdown').hidden=true;
+}
+function roomScore(id,nick,value){
+ if(typeof id!=='string'||id.length>100||!Number.isSafeInteger(value)||value<0||value>1e9)return;
+ roomRun.scores.set(id,{nick:mpNick(nick),value});
+}
+function receiveRun(msg){
+ if(['free','arena'].includes(msg.choice)&&roomRun.choice!==msg.choice){roomRun.choice=msg.choice;renderModePicker()}
+ if(!Number.isSafeInteger(msg.round)||msg.round<1||!['free','arena'].includes(msg.game))return;
+ if(msg.round>roomRun.id)beginRoomRun(msg.round,msg.game);
+ if(msg.round!==roomRun.id)return;
+ if(roomRun.loaded===msg.round&&roomRun.phase==='loading'&&Number.isFinite(msg.left)&&msg.left>=0&&msg.left<=3000)roomCount(msg.left);
+ if(Array.isArray(msg.scores)&&msg.scores.length<=MP_LIMIT){
+  roomRun.scores.clear();
+  for(const entry of msg.scores)if(Array.isArray(entry)&&entry.length===3&&entry[0]!==mp.id)roomScore(entry[0],entry[1],entry[2]);
+ }
+}
+function roomData(){
+ const r=roomRun;
+ return {choice:r.choice,round:r.id,game:r.mode,left:r.phase==='riding'?0:r.phase==='countdown'?Math.max(0,Math.ceil(r.deadline-performance.now())):-1,
+ scores:r.mode==='arena'?[[mp.id,mpNick(nickField.value),r.loaded===r.id?state.score:0],...mpOpenConnections().map(c=>{const e=r.scores.get(c.peer);return [c.peer,e?.nick||'Hráč',e?.value||0]})]:[]};
+}
+function renderRoomScores(){
+ const entries=[{nick:'Ty',value:state.score,self:true},...roomRun.scores.values()].sort((a,b)=>b.value-a.value);
+ const scores=entries.map(e=>'<span'+(e.self?' class="mine"':'')+'>'+e.nick+' <b>'+e.value+'</b></span>').join('');
+ const sl=SL.running?'Slalom · '+SL.t.toFixed(1)+' s · '+SL.pass+'/'+SL.gates.length+' brán':SL.msg||'Slalom na trati 1';
+ const bonus=state.comboT>0&&state.combo>1?' · ×'+Math.min(2.5,1+.25*(state.combo-1)).toFixed(2):'';
+ return '<div class="mp-rank">'+scores+'</div><div class="mp-note">Trick Arena · '+sl+bonus+'</div>';
+}
 mpEl('mp-play').addEventListener('click',()=>{
- if(!mp.ready)return;
- if(menu.started&&menu.mode==='pause'&&!ARENA.on&&!TUT.on){resumeGame();return}
- menu.gameMode='free';menu.tutorial=false;menu.startKey=resortLiftOpen('chair4')?'top1':'bot_chair4';startGame();
+ if(!mp.ready||mp.role!=='host'||roomBusy())return;
+ beginRoomRun(roomRun.id+1,roomRun.choice);
 });
+for(const [id,mode] of [['mi-arena','arena'],['mi-free','free'],['mi-play','free'],['mi-tutorial',null]]){
+ mpEl(id).addEventListener('click',e=>{
+  if(!mp.ready||(id==='mi-play'&&menu.mode==='pause'))return;
+  e.stopImmediatePropagation();
+  if(mode)pickRoomMode(mode);
+  showPanel('multiplayer');
+  if(!mode)mpStatus('Pred tutoriálom sa odpoj z miestnosti.');
+ },true);
+}
+renderModePicker();
+
 window.addEventListener('pagehide',e=>{if(!e.persisted&&mp.role)mpStop()});
 
 window.onload = function () {
