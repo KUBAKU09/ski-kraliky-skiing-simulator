@@ -1667,59 +1667,13 @@ body.is-touch.mp-arena-active #arena-hud{width:max-content;max-width:82vw;bottom
         function alpineRandom(){alpineSeed=(Math.imul(1664525,alpineSeed)+1013904223)>>>0;return alpineSeed/4294967296}
         const grain=new Uint8Array(256*256*4);
         for(let i=0;i<grain.length;i++)grain[i]=alpineRandom()*256;
-        // Periodic gradient noise. Simplex coordinates are expressed in the skewed lattice.
-        const ridgeNoise=(()=>{
-          const gx=[1,-1,0,0,.7071,-.7071,.7071,-.7071],gy=[0,0,1,-1,.7071,.7071,-.7071,-.7071];
-          function dot(i,j,x,y,n){
-            let h=Math.imul(i&(n-1),374761393)^Math.imul(j&(n-1),668265263)^76543;
-            h=Math.imul(h^(h>>>13),1274126177);const k=(h^(h>>>16))&7;
-            return gx[k]*x+gy[k]*y;
-          }
-          function fade(t){return t*t*t*(t*(t*6-15)+10)}
-          function perlin(x,y,n){
-            const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=fade(u),b=fade(v);
-            return (1-b)*((1-a)*dot(i,j,u,v,n)+a*dot(i+1,j,u-1,v,n))+b*((1-a)*dot(i,j+1,u,v-1,n)+a*dot(i+1,j+1,u-1,v-1,n));
-          }
-          function corner(i,j,u,v,n){
-            const s=(u+v)*.211324865405187,x=u-s,y=v-s,t=.5-x*x-y*y;
-            return t>0?t*t*t*t*dot(i,j,x,y,n):0;
-          }
-          function simplex(x,y,n){
-            const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u>v?1:0,b=1-a;
-            return 82*(corner(i,j,u,v,n)+corner(i+a,j+b,u-a,v-b,n)+corner(i+1,j+1,u-1,v-1,n));
-          }
-          const levels=PERF_TOUCH?3:5;
-          function fbm(x,y){
-            let sum=0;
-            for(let k=0;k<levels;k++){
-              const n=8<<k;
-              sum+=simplex(x*n+7*k,y*n-3*k,n)*(.63/(1<<k));
-            }
-            return sum;
-          }
-          const pack=v=>Math.max(0,Math.min(255,Math.round(128+v*127)));
-          for(let j=0;j<256;j++)for(let i=0;i<256;i++){
-            const p=4*(256*j+i),u=i/256,v=j/256;
-            grain[p+1]=pack(1.55*perlin(u*16,v*16,16));
-            grain[p+2]=pack(simplex(u*32,v*32,32));
-            grain[p+3]=pack(fbm(u,v));
-          }
-          return {perlin,simplex,fbm};
-        })();
-        const groomCanvas=document.createElement('canvas');
-        groomCanvas.width=PERF_TOUCH?256:512;groomCanvas.height=PERF_TOUCH?512:1024;
-        const groomCtx=groomCanvas.getContext('2d');
-        groomCtx.setTransform(groomCanvas.width/400,0,0,groomCanvas.height/800,groomCanvas.width/2,groomCanvas.height/2);
-        groomCtx.fillStyle='white';
-        const groomMap=new THREE.CanvasTexture(groomCanvas);
-        groomMap.flipY=false;groomMap.generateMipmaps=false;groomMap.minFilter=THREE.LinearFilter;
         const alpineNoise=new THREE.DataTexture(grain,256,256,THREE.RGBAFormat);
         alpineNoise.wrapS=alpineNoise.wrapT=THREE.RepeatWrapping;
         alpineNoise.generateMipmaps=true;
         alpineNoise.minFilter=THREE.LinearMipmapLinearFilter;
         alpineNoise.magFilter=THREE.LinearFilter;
         alpineNoise.needsUpdate=true;
-        const skyUniforms = {cloudTime:{value:0},
+        const skyUniforms = {
             noiseMap:{value:alpineNoise},solar:{value:new THREE.Vector3(190,290,140).normalize()},
             topColor: { value: new THREE.Color(0x2f6fe0) },
             bottomColor: { value: new THREE.Color(0xcfe4f8) }
@@ -1730,7 +1684,7 @@ body.is-touch.mp-arena-active #arena-hud{width:max-content;max-width:82vw;bottom
                 uniforms: skyUniforms,
                 vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
                 fragmentShader: `
-uniform float cloudTime;uniform vec3 topColor,bottomColor,solar;
+uniform vec3 topColor,bottomColor,solar;
 uniform sampler2D noiseMap;
 varying vec3 vP;
 float vapor(vec2 p){
@@ -1742,7 +1696,7 @@ void main(){
  float h=max(d.y,0.),a=max(dot(d,solar),0.);
  vec3 sky=mix(bottomColor,topColor,1.-exp(-3.3*h));
  vec2 p=d.xz/(h+.055)*vec2(1.7,3.8);
- vec2 advect=cloudTime*vec2(.0013,-.00059);vec4 bank=texture2D(noiseMap,p*.067+advect);float n=.55*bank.a+.22*bank.g+.23*texture2D(noiseMap,p*.158+advect*1.6).a;
+ float n=.46*vapor(p)+.27*vapor(p*2.13)+.15*vapor(p*4.4)+.08*vapor(p*9.)+.04*vapor(p*19.);
  float cover=smoothstep(.495,.73,n)*smoothstep(.01,.19,h);
  vec3 light=mix(bottomColor,vec3(1.,.96,.9),.48)*smoothstep(.18,.65,bottomColor.r);
  sky=mix(sky,light*(1.15-.31*n)+topColor*.12,cover*.88);
@@ -2206,8 +2160,8 @@ void main(){
             } else if (bermDist < 0.85 && vz > -335) {
                 c.setHex(0x8c7355);
             } else {
-                const shade=.96+ridgeNoise.perlin(vx*.046,vz*.029,256)*.052;
-                const powderShade=.90+ridgeNoise.simplex(vx*.041,vz*.033,256)*.079;
+                const shade = 0.96 + Math.sin(vx * 0.14 + vz * 0.08) * 0.025;
+                const powderShade = 0.90 + Math.cos(vx * 0.09 - vz * 0.11) * 0.045;
                 let tb = Math.min(1, Math.max(0, (piste.normDist - 0.98) / 0.3)); tb = tb * tb * (3 - 2 * tb);   // mäkký okraj zjazdovky
                 grooming[i]=1-tb; c.setRGB(0.95 * shade * (1 - tb) + 0.87 * powderShade * tb, 0.97 * shade * (1 - tb) + 0.92 * powderShade * tb, 1.0 * (1 - tb) + 0.98 * powderShade * tb);
             }
@@ -2247,31 +2201,31 @@ void main(){
             shader.fragmentShader='uniform float uNight;varying float poolLight;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb+=uNight*poolLight*vec3(.11,.115,.118);\n#include <tonemapping_fragment>');
             return;
           }
-          shader.uniforms.groomMap={value:groomMap};shader.uniforms.noiseMap={value:alpineNoise};
+          shader.uniforms.noiseMap={value:alpineNoise};
           const vary='varying float poolLight;varying vec3 snowPos; varying float groomed;\n';
           shader.vertexShader=vary+'attribute float groom,snowFill;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n snowPos=position; groomed=groom;poolLight=snowFill;');
-          shader.fragmentShader=vary+'uniform sampler2D groomMap;uniform float uNight;uniform sampler2D noiseMap;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+          shader.fragmentShader=vary+'uniform float uNight;uniform sampler2D noiseMap;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
 #include <normal_fragment_maps>
 vec2 sp=snowPos.xz;
 float distSnow=length(vViewPosition);
 vec3 flakes=texture2D(noiseMap,sp*.31).rgb-.5;
-vec3 drift=texture2D(noiseMap,sp*vec2(.013,.004)).gba-.5;
-float wind=texture2D(noiseMap,sp*.006).a-.5;float fresh=texture2D(groomMap,sp/vec2(400.,800.)+.5).a;
-float rib=6.283185*(sp.x*9.+.65*sin(sp.y*.11+sp.x*.04)+.24*drift.r);
+vec3 drift=texture2D(noiseMap,sp*vec2(.0018,.00065)).rgb-.5;
+float wind=texture2D(noiseMap,sp*.00024).r-.5;
+float rib=6.283185*(sp.x*11.+.65*sin(sp.y*.11+sp.x*.04));
 float nearSnow=1.-smoothstep(2.,14.,distSnow);
-float stripes=(groomed+fresh*.85)*nearSnow*(1.-smoothstep(.85,3.14,fwidth(rib)));
-diffuseColor.rgb*=1.+.14*flakes.r+.065*drift.r+.17*wind+.046*stripes*cos(rib)+fresh*.042;
-vec2 tilt=(flakes.gb*.105+drift.gb*(.21-.15*groomed))*(1.-.6*fresh);
+float stripes=groomed*nearSnow;
+diffuseColor.rgb*=1.+.14*flakes.r+.065*drift.r+.13*wind+.028*stripes*cos(rib);
+vec2 tilt=flakes.gb*.17+drift.gb*(.17-.12*groomed);
 tilt.x+=.105*sin(rib)*stripes;
 roughnessFactor=mix(clamp(.7+.18*drift.r+.21*wind-.12*groomed,.4,.92),.985,uNight);
 totalEmissiveRadiance+=vec3(.118,.124,.131)*poolLight*uNight*(1.+.13*wind+.06*drift.r);
 tilt*=1.-.55*uNight;
-float crystal=smoothstep(.43,.5,flakes.r)*smoothstep(.14,.41,flakes.b);
+float crystal=smoothstep(.43,.5,flakes.r)*smoothstep(.2,.48,flakes.b);
 diffuseColor.rgb+=vec3(.39,.46,.54)*crystal*nearSnow*(1.-uNight);
 normal=normalize(normal+mat3(viewMatrix)*vec3(tilt.x,0.,tilt.y));
 `);
         };
-        const winterTime=skyUniforms.cloudTime;
+        const winterTime={value:0};
         const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
         terrainMesh.receiveShadow = true;
         scene.add(terrainMesh);
@@ -2289,7 +2243,7 @@ normal=normalize(normal+mat3(viewMatrix)*vec3(tilt.x,0.,tilt.y));
           for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){
             const t=j/M,a=(i%N)*Math.PI*2/N,b=a+layer*7.4;
             const r=620+layer*490+t*570;
-            let peak=95+layer*96+(30+layer*14)*ridgeNoise.fbm(Math.cos(a)*1.6+layer*.34,Math.sin(a)*1.6+t*.36);
+            let peak=95+layer*96;
             for(let k=0;k<6;k++)peak+=(26+layer*9)*Math.pow(.51,k)*Math.sin(b*(4<<k)+k*13+1.6*Math.sin(b*7+t*3));
             const y=-145*(1-t)+peak*Math.pow(t,1.3)+Math.sin(b*43+t*6)*12*t*(1-t);
             p.setXYZ(j*(N+1)+i,r*Math.cos(a),y,r*Math.sin(a));
@@ -4571,8 +4525,8 @@ const chairlift4Chairs = [];
             }
             spruceMat.color.setHex(0xffffff);spruceMat.side=THREE.DoubleSide;
             spruceMat.onBeforeCompile=shader=>{
-              shader.uniforms.windTime=winterTime;shader.uniforms.breeze={value:1};skyMesh.userData.breeze=shader.uniforms.breeze;
-              shader.vertexShader='uniform float breeze,windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x+=.052*breeze*sin(windTime*1.6+instanceMatrix[3].x*.24+instanceMatrix[3].z*.14)*(1.0-uv.y);');
+              shader.uniforms.windTime=winterTime;
+              shader.vertexShader='uniform float windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x+=.048*sin(windTime*1.6+instanceMatrix[3].x*.24+instanceMatrix[3].z*.14)*(1.0-uv.y);');
             };
             spruceMat.map=new THREE.CanvasTexture(needles);spruceMat.alphaTest=.43;
             function boughs(radius,height){
@@ -4584,7 +4538,7 @@ const chairlift4Chairs = [];
                   const angle=6.283*i/n+j*2.4,r=radius*(1-t*.79)*(.84+alpineRandom()*.25);
                   const y=height*(t-.5)+alpineRandom()*.33;
                   const pt=(d,w,h)=>[Math.cos(angle)*d-Math.sin(angle)*w,h,Math.sin(angle)*d+Math.cos(angle)*w];
-                  const top=y+height*.37,span=r*(.68+.12*ridgeNoise.perlin(i*.42,j*.56,32));
+                  const top=y+height*.37,span=r*.68;
                   const l=pt(-.08,-span,top),m=pt(0,0,top+.08),rr=pt(-.08,span,top);
                   const bl=pt(r,-span,y-.55),bm=pt(r,0,y-.22),br=pt(r,span,y-.55);
                   points.push(...l,...bl,...m,...m,...bl,...bm,...m,...bm,...rr,...rr,...bm,...br);
@@ -10937,7 +10891,7 @@ for(let i=0;i<1100&&rocks<360;i++){
  if(getPisteInfo(x,z).normDist<1.6||isAccessRoad(x,z)||Math.abs(x-getLift1X(z))<20)continue;
  const y=getTerrainHeight(x,z),grade=Math.abs(getTerrainHeight(x,z+3)-y);
  if(grade<.43&&i%5)continue;
- const size=(.6+alpineRandom()*2.9)*(1+.33*ridgeNoise.simplex(x*.055,z*.044,256));
+ const size=.6+alpineRandom()*2.9;
  rockPose.position.set(x,y-.22*size,z);rockPose.rotation.set(.16,alpineRandom()*6,.11);
  rockPose.scale.set(size*1.42,size*.85,size);rockPose.updateMatrix();boulders.setMatrixAt(rocks,rockPose.matrix);
  rockPose.position.y+=.49*size;rockPose.scale.y*=.47;rockPose.scale.x*=.91;rockPose.updateMatrix();stoneCaps.setMatrixAt(rocks++,rockPose.matrix);
@@ -10949,7 +10903,6 @@ flakeG.setAttribute('position',new THREE.BufferAttribute(flakeData,3));
 const flurry=new THREE.Points(flakeG,new THREE.PointsMaterial({map:glowTex,size:.093,transparent:true,opacity:.62,depthWrite:false,color:0xffffff}));
 scene.add(flurry);let mistClock=0;
 function weather(dt){
- if(skyMesh.userData.breeze)skyMesh.userData.breeze.value=1+.8*ridgeNoise.simplex(winterTime.value*.29,4.7,256);
  flurry.visible=settings.quality!=='low';
  flurry.position.copy(camera.position);
  for(let i=0;i<flakeData.length;i+=3){
@@ -11016,7 +10969,7 @@ window.addEventListener('pagehide',e=>{
    }
  });
  for(const res of assets)res.dispose();
- groomMap.dispose();alpineNoise.dispose();lensRT.dispose();sunLight.shadow.map?.dispose();
+ alpineNoise.dispose();lensRT.dispose();sunLight.shadow.map?.dispose();
  if(composer){composer.renderTarget1.dispose();composer.renderTarget2.dispose();bloom.dispose();composer.copyPass?.material?.dispose()}
  renderer.dispose();
 });
@@ -11114,7 +11067,6 @@ function resortCreateMachine(color,path,lo,hi,offset){
  root.visible=false;scene.add(root);resortOps.machines.push({root,beacon,path,lo,hi,offset,clearT:0});
 }
 function resortGroomAt(x,z){
- groomCtx.beginPath();groomCtx.arc(x,z,2.95,0,Math.PI*2);groomCtx.fill();groomMap.needsUpdate=true;
  const r=5.0,rr=r*r;
  for(let k=0;k<grooves.length;k+=6){
    if(grooves[k+1]===0&&grooves[k+4]===0)continue;
